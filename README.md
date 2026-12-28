@@ -17,7 +17,7 @@
 [![PRs](https://img.shields.io/github/issues-pr/nixrajput/nixlab-web-nextjs?label=PRs&color=C10570)][pulls]
 
 <strong>Reads completely without JavaScript &middot; live numbers from their sources &middot; light and dark &middot; one switch for all motion &middot; a Markdown copy of every page</strong><br>
-<sub>What you can check: <strong>147 unit tests</strong> in 12 files and <strong>277 browser tests</strong> in 8 files. Some of the browser tests turn JavaScript off and read the pages. Others turn the animations off and look for anything that still moves. No test can send a mail or reach Google. What this page does not claim: there is no benchmark and no speed score, and the browser tests run in Google Chrome only. <a href="https://github.com/nixrajput/nixlab-web-nextjs/actions/workflows/ci.yml">See the runs</a>.</sub>
+<sub>What you can check: <strong>147 unit tests</strong> in 12 files and <strong>277 browser tests</strong> in 8 files. Some of the browser tests turn JavaScript off and read the pages. Others turn the animations off and look for anything that still moves. <code>check.sh</code> sends no mail and no request to Google. What this page does not claim: there is no benchmark and no speed score, and the browser tests run in Google Chrome only. <a href="https://github.com/nixrajput/nixlab-web-nextjs/actions/workflows/ci.yml">See the runs</a>.</sub>
 
 <br />
 
@@ -88,7 +88,7 @@ pnpm install
 
 ### Settings
 
-The site reads its settings from environment variables. A required one has no default. If one is missing, the site neither starts nor builds, and the error names it.
+The site reads its settings from environment variables. A required one has no default. If one is missing, the site neither starts nor builds, and the error names it. Only a [Vercel preview](#deployment) goes on without them.
 
 | Variable              | Required | What it is                                                                                               |
 | --------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
@@ -123,24 +123,24 @@ Open http://localhost:3000.
 
 ## Project structure
 
-| Group            | Path                                        | What it holds                                                                              |
-| ---------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Content          | `lib/content.ts`                            | Every text, link and list on the site, except the next file                                |
-|                  | `lib/service-pages.ts`                      | The texts of the service pages, and how each one is put together                           |
-| Pages            | `app/`                                      | The pages, the styles in `globals.css`, and the files for search engines and link previews |
-|                  | `components/`                               | The parts of the pages. The drawings are in `components/art/`                              |
-| Data             | `lib/stats.ts`, `lib/card-facts.ts`         | The live numbers, and the line of numbers on each card                                     |
-|                  | `lib/markdown.ts`, `lib/structured-data.ts` | The Markdown copies with `llms.txt`, and the data for search engines (schema.org)          |
-| Contact          | `lib/contact.ts`, `lib/contact-mail.ts`     | The checks of the form with the request to Resend, and the mail as HTML and plain text     |
-| Settings         | `lib/config.ts`                             | The environment variables                                                                  |
-| In the browser   | `lib/look.ts`                               | The choice of theme and animations                                                         |
-|                  | `lib/google.ts`                             | When Google Analytics runs, and what it may do                                             |
-|                  | `lib/spy.ts`, `lib/clicks.ts`               | Which section the navigation marks, and which clicks stay on the page                      |
-| Fonts and images | `fonts/`                                    | Subsets of the two fonts, with their licences                                              |
-|                  | `public/email-logo.png`                     | The logo in the mail                                                                       |
-|                  | `public/share/`                             | The pictures for shared links to the service pages                                         |
-|                  | `public/bend.png`                           | The map that bends the page behind the lower edge of the glass bar in Chromium             |
-| Tests            | `e2e/`                                      | The browser tests. The unit tests are next to the code                                     |
+| Group            | Path                                        | What it holds                                                                                                                      |
+| ---------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Content          | `lib/content.ts`                            | The company details, the main texts of the home page, the privacy text, and the lists of services, projects, products and packages |
+|                  | `lib/service-pages.ts`                      | The texts of the service pages, and how each one is put together                                                                   |
+| Pages            | `app/`                                      | The pages, the styles in `globals.css`, and the files for search engines and link previews                                         |
+|                  | `components/`                               | The parts of the pages, with their labels. The drawings are in `components/art/`                                                   |
+| Data             | `lib/stats.ts`, `lib/card-facts.ts`         | The live numbers, and the line of numbers on each card                                                                             |
+|                  | `lib/markdown.ts`, `lib/structured-data.ts` | The Markdown copies with `llms.txt`, and the data for search engines (schema.org)                                                  |
+| Contact          | `lib/contact.ts`, `lib/contact-mail.ts`     | The checks of the form with their error texts, the request to Resend, and the mail as HTML and plain text                          |
+| Settings         | `lib/config.ts`                             | The environment variables                                                                                                          |
+| In the browser   | `lib/look.ts`                               | The choice of theme and animations                                                                                                 |
+|                  | `lib/google.ts`                             | When Google Analytics runs, and what it may do                                                                                     |
+|                  | `lib/spy.ts`, `lib/clicks.ts`               | Which section the navigation marks, and which clicks stay on the page                                                              |
+| Fonts and images | `fonts/`                                    | Subsets of the two fonts, with their licences                                                                                      |
+|                  | `public/email-logo.png`                     | The logo in the mail                                                                                                               |
+|                  | `public/share/`                             | The pictures for shared links to the service pages                                                                                 |
+|                  | `public/bend.png`                           | The map that bends the page behind the lower edge of the glass bar in Chromium                                                     |
+| Tests            | `e2e/`                                      | The browser tests. The unit tests are next to the code                                                                             |
 
 ## The checks a PR must pass
 
@@ -150,17 +150,17 @@ One script runs all of them, and CI runs the same script. It needs the three req
 ./check.sh
 ```
 
-| What           | Command                              | What it protects                                                                                   |
-| -------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Shell scripts  | `shellcheck check.sh`                | The script itself                                                                                  |
-| Packages       | `pnpm install --frozen-lockfile`     | The lockfile matches `package.json`                                                                |
-| Lint           | `pnpm lint`                          | Known mistakes in React, Next.js and TypeScript. A warning fails too                               |
-| Format         | `pnpm format:check`                  | One format for every file. `pnpm format` repairs it                                                |
-| Types          | `pnpm typecheck`                     | The types, also those of the routes                                                                |
-| Spelling       | `pnpm check:spell`                   | Texts, code and documents. New words go into `cspell.json`                                         |
-| Unit tests     | `pnpm test`                          | The settings, the numbers, the mail, the texts and this README                                     |
-| Analytics      | `pnpm build && pnpm test:e2e google` | Consent, the switch and the CSP, in a build with `NEXT_PUBLIC_GTAG_ID` and `VERCEL_ENV=production` |
-| The whole site | `pnpm build && pnpm test:e2e`        | Layout, contrast, keyboard, motion, the form, and the pages without JavaScript                     |
+| What           | Command                                                                                         | What it protects                                                               |
+| -------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Shell scripts  | `shellcheck check.sh`                                                                           | The script itself                                                              |
+| Packages       | `pnpm install --frozen-lockfile`                                                                | The lockfile matches `package.json`                                            |
+| Lint           | `pnpm lint`                                                                                     | Known mistakes in React, Next.js and TypeScript. A warning fails too           |
+| Format         | `pnpm format:check`                                                                             | One format for every file. `pnpm format` repairs it                            |
+| Types          | `pnpm typecheck`                                                                                | The types, also those of the routes                                            |
+| Spelling       | `pnpm check:spell`                                                                              | Texts, code and documents. New words go into `cspell.json`                     |
+| Unit tests     | `pnpm test`                                                                                     | The settings, the numbers, the mail, the texts and this README                 |
+| Analytics      | `(export NEXT_PUBLIC_GTAG_ID=G-TEST VERCEL_ENV=production; pnpm build && pnpm test:e2e google)` | Consent, the switch and the CSP, as on the live site                           |
+| The whole site | `pnpm build && pnpm test:e2e`                                                                   | Layout, contrast, keyboard, motion, the form, and the pages without JavaScript |
 
 The browser tests use the last build, so run `pnpm build` again after each change.
 
@@ -171,9 +171,9 @@ The site runs on [Vercel](https://vercel.com/). The project needs:
 1. The framework preset Next.js. Vercel takes the Node.js version from `engines` in `package.json`.
 2. The three required [settings](#settings) for Production. Add them for Preview too if its form should send.
 3. The option "Automatically expose System Environment Variables". The site uses `VERCEL` to load Vercel Web Analytics and Speed Insights, and `VERCEL_ENV` to tell a preview from the live site.
-4. For Google Analytics, `NEXT_PUBLIC_GTAG_ID` for Production. In Google Analytics, turn off "Enhanced measurement" for the data stream. It also records scrolls, clicks and forms, and the privacy page names only page views.
+4. For Google Analytics, `NEXT_PUBLIC_GTAG_ID` for Production. In Google Analytics, turn off "Enhanced measurement" for the data stream. It also records scrolls, clicks and forms, and the privacy page does not name these for Google Analytics.
 
-A preview differs from the live site in two ways. It builds without the required settings, and its form then reports that it could not send the message. It also tells search engines to stay away.
+A preview (`VERCEL_ENV` is `preview`) also builds without the required settings. Its form then checks the fields as usual and says that it could not send the message, and the server log names the missing variables. A preview has no Google Analytics, and it tells search engines to stay away.
 
 ## Contributing
 

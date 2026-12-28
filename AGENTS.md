@@ -31,7 +31,7 @@ Last updated: 2026-12-28
 - Visitors see only `site.email` (contact@nixlab.co.in). The form sends to `mailbox` in `lib/content.ts`. Use that one only in the mail code, never on a page.
 - Never write the address from `CONTACT_CC` anywhere in this repository. In tests, use `copy@example.test`.
 - Never send a request to the mail service in a test. Unit tests stub `fetch`. The browser tests load `e2e/no-mail.mjs`.
-- Google Analytics counts page views and nothing else. Never add an event, a user ID or an advertising feature. Never let a test reach Google.
+- Use Google Analytics for page views only. Never add an event, a user ID or an advertising feature. Never let a test reach Google.
 - If the form or the analytics change what they collect, change the privacy page in the same PR.
 
 ## Look and motion
@@ -52,16 +52,16 @@ Last updated: 2026-12-28
 
 ## Things that will bite you
 
-- **Next.js drops the `signal` of a `fetch` when it refreshes an old answer.** So `AbortSignal.timeout` does not limit a cached request. `lib/stats.ts` races each source against its own timer instead.
+- **Next.js drops the `signal` of a `fetch` when it refreshes an old answer.** The first request keeps it. So `AbortSignal.timeout` does not limit the refresh of a cached answer. `lib/stats.ts` races each source against its own timer instead.
 - **GitHub allows 60 requests an hour without a key.** `lib/stats.test.ts` counts the requests, so a new card with downloads from GitHub changes that test.
 - **The HTML of the home page must stay below 220,000 characters.** `e2e/layout.spec.ts` fails above that. A detailed new drawing adds to it.
 - **`@property` counts for the whole page.** `app/globals.css` registers `--open` and `--filled` as numbers. Never use these names for a value of another kind.
 - **Safari draws `inset(... round ...)` with square corners when the radius is half the height or more.** `components/nav.tsx` stays 0.1 px below that, and `e2e/bar.spec.ts` checks it.
 - **Safari on a phone colours its own bars with the background of a fixed or sticky box at the edge of the window.** It keeps that colour after the box has gone. So `#menu` and the layers of `.pour` have the page colour, and `::before` has the fuchsine (`app/globals.css`, `e2e/menu.spec.ts`).
-- **Making the page inert styles all of it again, which costs several frames on a phone.** `components/menu.tsx` waits until nothing moves. `e2e/menu.spec.ts` fails if the menu does it while it opens.
+- **Making the page inert styles all of it again, which costs several frames on a phone.** `components/menu.tsx` waits until nothing moves. No test looks at `inert` while the menu opens. `e2e/menu.spec.ts` only counts the elements that the browser styles in that time, so check the menu by hand too.
 - **The script in `lib/look.ts` runs as text in the head.** `keepLook` must not use an import or a constant from outside. It gets its values as an argument.
 - **A browser cannot read a CSS variable in `theme-color`.** The page background is therefore in two places: `pageColors` in `lib/look.ts` and `--n1` in `app/globals.css`. Change both.
-- **The width where the phone menu ends (`58.8125rem`) is in `components/menu.tsx` and many times in `app/globals.css`.** Change all of them together.
+- **The width where the phone menu ends (`58.8125rem`) is in `components/menu.tsx`, many times in `app/globals.css`, and as a number in `e2e/layout.spec.ts`.** Change all of them together.
 - **`next/script` loads its script even after the visitor has turned it off.** `addScript` in `lib/google.ts` adds the script itself, so the switch can still stop it.
 - **Google's script takes only an `arguments` object as a command, not an array.** Keep the `function` in `lib/google.ts`. An arrow function has no `arguments`.
 - **The bend of the glass bar needs its picture first.** Without `public/bend.png`, the filter moves everything to one side. `components/bar.tsx` turns it on after the picture has loaded.
