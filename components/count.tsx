@@ -52,8 +52,9 @@ export function Count({ value, pair }: Props) {
       paint(0);
       frame = requestAnimationFrame(tick);
     };
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
+    // On a busy page, the browser reports several changes in one call. The last one counts.
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.at(-1)!.isIntersecting) return;
       observer.disconnect();
       run();
     });

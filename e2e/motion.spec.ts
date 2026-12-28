@@ -7,6 +7,37 @@ const middleOf = async (page: Page, selector: string) => {
   const box = (await page.locator(selector).boundingBox())!;
   return [box.x + box.width / 2, box.y + box.height / 2] as const;
 };
+/** How often the stage changes in 5.5 s. That is longer than its longest rest. */
+const changesOf = (page: Page) =>
+  page.evaluate(async () => {
+    let changes = 0;
+    const observer = new MutationObserver((list) => (changes += list.length));
+    observer.observe(document.querySelector(".stage")!, { attributes: true, subtree: true });
+    await new Promise((done) => setTimeout(done, 5500));
+    return changes;
+  });
+
+/**
+ * Jumps two frames after the observers start, while the page has many tasks, as on a slow phone.
+ * The browser then reports both places of an element in one call, the older one first.
+ */
+const jumpWhileBusy = (page: Page, selector: string) =>
+  page.addInitScript((selector) => {
+    const { observe } = IntersectionObserver.prototype;
+    IntersectionObserver.prototype.observe = function (target) {
+      observe.call(this, target);
+      if (!target.matches(".stage .view")) return;
+      const end = performance.now() + 1000;
+      const work = () => {
+        for (const start = performance.now(); performance.now() - start < 50;);
+        if (performance.now() < end) setTimeout(work);
+      };
+      for (let i = 0; i < 4; i++) setTimeout(work);
+      const jump = () =>
+        document.querySelector(selector)!.scrollIntoView({ block: "center", behavior: "instant" });
+      requestAnimationFrame(() => requestAnimationFrame(jump));
+    };
+  }, selector);
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -234,14 +265,18 @@ test.describe("hero story", () => {
     await page.goto("/");
     await jumpTo(page, "#contact");
     await page.waitForTimeout(300);
-    const changes = await page.evaluate(async () => {
-      let changes = 0;
-      const observer = new MutationObserver((list) => (changes += list.length));
-      observer.observe(document.querySelector(".stage")!, { attributes: true, subtree: true });
-      await new Promise((done) => setTimeout(done, 5500));
-      return changes;
-    });
-    expect(changes).toBe(0);
+    expect(await changesOf(page)).toBe(0);
+    expect(await running(page, ".stage")).toBe(0);
+  });
+
+  test("rests off screen after a jump on a busy page, and the bar has its glass", async ({
+    page,
+  }) => {
+    await jumpWhileBusy(page, "#contact");
+    await page.goto("/");
+    await expect(page.locator("#contact")).toBeInViewport();
+    await expect(page.locator("header")).toHaveAttribute("data-scrolled", "true");
+    expect(await changesOf(page)).toBe(0);
     expect(await running(page, ".stage")).toBe(0);
   });
 
@@ -497,6 +532,13 @@ test.describe("numbers", () => {
     const finals = await page.locator("[data-count] > :first-child").allTextContents();
     expect(finals.length).toBeGreaterThan(0);
     for (const number of finals) expect(html).toContain(`<span>${number}</span>`);
+  });
+
+  test("count after a jump on a busy page", async ({ page }) => {
+    await jumpWhileBusy(page, ".bars");
+    await page.goto("/");
+    test.skip(!(await page.locator(".bars").count()), "No source answered during the build");
+    await expect(page.locator(".bars [data-count]").first()).toHaveAttribute("data-count", "done");
   });
 
   for (const [name, path, width, height, link] of [

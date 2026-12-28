@@ -228,7 +228,9 @@ export function Stage() {
     };
 
     const observer = new IntersectionObserver(
-      ([{ intersectionRatio }]) => {
+      (entries) => {
+        // On a busy page, the browser reports several changes in one call. The last one counts.
+        const { intersectionRatio } = entries.at(-1)!;
         if (intersectionRatio >= SHOWN) shown = true;
         if (intersectionRatio < HIDDEN) shown = false;
         if (!intersectionRatio) release();

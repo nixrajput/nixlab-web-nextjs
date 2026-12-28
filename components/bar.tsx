@@ -36,7 +36,10 @@ export function Bar({ logo }: { logo: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
+    // On a busy page, the browser reports several changes in one call. The last one counts.
+    const observer = new IntersectionObserver((entries) =>
+      setScrolled(!entries.at(-1)!.isIntersecting),
+    );
     observer.observe(top.current!);
     return () => observer.disconnect();
   }, []);
