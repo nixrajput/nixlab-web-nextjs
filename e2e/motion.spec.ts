@@ -7,6 +7,65 @@ const middleOf = async (page: Page, selector: string) => {
   const box = (await page.locator(selector).boundingBox())!;
   return [box.x + box.width / 2, box.y + box.height / 2] as const;
 };
+/** How often the stage changes in 5.5 s. That is longer than its longest rest. */
+const changesOf = (page: Page) =>
+  page.evaluate(async () => {
+    let changes = 0;
+    const observer = new MutationObserver((list) => (changes += list.length));
+    observer.observe(document.querySelector(".stage")!, { attributes: true, subtree: true });
+    await new Promise((done) => setTimeout(done, 5500));
+    return changes;
+  });
+
+/**
+ * Jumps right after the observers start, until `gone` of the element is above the window. Each observer then gets what
+ * the browser reports before and after the jump in one call, the older one first. A busy page does the same, but not
+ * every time. `data-batch` on an element is the number of its reports in that call.
+ */
+const jumpInOneCall = (page: Page, selector: string, gone = 0) =>
+  page.addInitScript(
+    ({ selector, gone }) => {
+      const observers: (() => void)[] = [];
+      let holds = true;
+      window.IntersectionObserver = class extends IntersectionObserver {
+        constructor(call: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          const held: IntersectionObserverEntry[] = [];
+          super((entries, observer) => {
+            if (holds) held.push(...entries);
+            else call(entries, observer);
+          }, options);
+          observers.push(() => {
+            held.push(...this.takeRecords());
+            for (const { target } of held) {
+              const reports = held.filter((entry) => entry.target === target);
+              target.setAttribute("data-batch", `${reports.length}`);
+            }
+            if (held.length) call(held, this);
+          });
+        }
+        observe(target: Element) {
+          super.observe(target);
+          if (!target.matches(".stage .view")) return;
+          const jump = () => {
+            const { top, height } = document.querySelector(selector)!.getBoundingClientRect();
+            scrollTo({ top: scrollY + top + height * gone, behavior: "instant" });
+          };
+          const report = () => {
+            holds = false;
+            for (const observer of observers) observer();
+          };
+          // The browser looks at the end of each frame: first before the jump, then after it.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              jump();
+              requestAnimationFrame(report);
+            }),
+          );
+        }
+      };
+    },
+    { selector, gone },
+  );
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -234,15 +293,35 @@ test.describe("hero story", () => {
     await page.goto("/");
     await jumpTo(page, "#contact");
     await page.waitForTimeout(300);
-    const changes = await page.evaluate(async () => {
-      let changes = 0;
-      const observer = new MutationObserver((list) => (changes += list.length));
-      observer.observe(document.querySelector(".stage")!, { attributes: true, subtree: true });
-      await new Promise((done) => setTimeout(done, 5500));
-      return changes;
-    });
-    expect(changes).toBe(0);
+    expect(await changesOf(page)).toBe(0);
     expect(await running(page, ".stage")).toBe(0);
+  });
+
+  test("rests off screen after two reports in one call, and the bar has its glass", async ({
+    page,
+  }) => {
+    await jumpInOneCall(page, "#contact");
+    await page.goto("/");
+    await expect(page.locator(".view")).toHaveAttribute("data-batch", "2");
+    await expect(page.locator("i.h-6")).toHaveAttribute("data-batch", "2");
+    await expect(page.locator("#contact")).toBeInViewport();
+    await expect(page.locator("header")).toHaveAttribute("data-scrolled", "true");
+    expect(await changesOf(page)).toBe(0);
+    expect(await running(page, ".stage")).toBe(0);
+  });
+
+  test("goes on after two reports in one call when a third of the stage stays on the screen", async ({
+    page,
+  }) => {
+    await jumpInOneCall(page, ".view", 0.65);
+    await page.goto("/");
+    await expect(page.locator(".view")).toHaveAttribute("data-batch", "2");
+    const part = await page.locator(".view").evaluate((view) => {
+      const { bottom, height } = view.getBoundingClientRect();
+      return bottom / height;
+    });
+    expect(part).toBeCloseTo(0.35, 1);
+    await expect(stage(page)).toHaveClass(/s0/, { timeout: 8000 });
   });
 
   test("rests in a hidden tab", async ({ page }) => {
@@ -497,6 +576,15 @@ test.describe("numbers", () => {
     const finals = await page.locator("[data-count] > :first-child").allTextContents();
     expect(finals.length).toBeGreaterThan(0);
     for (const number of finals) expect(html).toContain(`<span>${number}</span>`);
+  });
+
+  test("count after two reports in one call", async ({ page }) => {
+    await jumpInOneCall(page, ".bars");
+    await page.goto("/");
+    test.skip(!(await page.locator(".bars").count()), "No source answered during the build");
+    const number = page.locator(".bars [data-count]").first();
+    await expect(number).toHaveAttribute("data-batch", "2");
+    await expect(number).toHaveAttribute("data-count", "done");
   });
 
   for (const [name, path, width, height, link] of [

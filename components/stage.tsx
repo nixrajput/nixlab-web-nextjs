@@ -228,10 +228,13 @@ export function Stage() {
     };
 
     const observer = new IntersectionObserver(
-      ([{ intersectionRatio }]) => {
-        if (intersectionRatio >= SHOWN) shown = true;
-        if (intersectionRatio < HIDDEN) shown = false;
-        if (!intersectionRatio) release();
+      (entries) => {
+        // On a busy page, the browser reports several changes in one call. Between the two limits, `shown` stays.
+        for (const { intersectionRatio } of entries) {
+          if (intersectionRatio >= SHOWN) shown = true;
+          if (intersectionRatio < HIDDEN) shown = false;
+        }
+        if (!entries.at(-1)!.intersectionRatio) release();
         update();
       },
       { threshold: [0, HIDDEN, SHOWN] },

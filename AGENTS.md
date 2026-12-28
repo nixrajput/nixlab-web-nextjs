@@ -65,6 +65,7 @@ Last updated: 2026-12-28
 - **`next/script` loads its script even after the visitor has turned it off.** `addScript` in `lib/google.ts` adds the script itself, so the switch can still stop it.
 - **Google's script takes only an `arguments` object as a command, not an array.** Keep the `function` in `lib/google.ts`. An arrow function has no `arguments`.
 - **The bend of the glass bar needs its picture first.** Without `public/bend.png`, the filter moves everything to one side. `components/bar.tsx` turns it on after the picture has loaded.
+- **One call of an `IntersectionObserver` can hold several entries for one element, the oldest first.** A busy page does this. For a plain state, read the last entry (`components/bar.tsx`, `components/count.tsx`). For a state with memory, read all of them in order (`components/stage.tsx`). `e2e/motion.spec.ts` checks all three.
 - **`next dev` writes its own text into this file unless `agentRules` is off.** Keep that line in `next.config.ts`.
 
 ## Checks
