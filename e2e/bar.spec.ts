@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { jumpTo, test } from "./helpers";
+import { atRest, jumpTo, test } from "./helpers";
 import { sections } from "../lib/content";
 
 const names = Object.values(sections);
@@ -299,12 +299,16 @@ test("a second click on the way wins at once", async ({ page }) => {
 test("the visitor's own scroll takes over from a click", async ({ page }) => {
   await page.goto("/");
   await page.waitForTimeout(400);
-  await page.locator(".nav a", { hasText: "About" }).click();
+  const about = page.locator(".nav a", { hasText: "About" });
+  await about.click();
+  await expect(about).toHaveAttribute("aria-current");
   await page.waitForTimeout(150);
   await page.mouse.move(640, 500);
   await page.mouse.wheel(0, 10);
-  // At once, on the way to the target.
-  await expect(current(page)).not.toHaveText("About", { timeout: 250 });
+  // At once, on the way to the target. Near the top of the page, no section has the mark.
+  await expect(about).not.toHaveAttribute("aria-current", { timeout: 250 });
+  // The scroll of the wheel would carry the page on after a jump.
+  await atRest(page);
   await jumpTo(page, "#services");
   await expect(current(page)).toHaveText("Services");
 });
@@ -317,6 +321,9 @@ test("a mark does not stick when the end of the scroll is never reported", async
   await page.waitForTimeout(400);
   await page.locator(".nav a", { hasText: "About" }).click();
   await page.waitForTimeout(200);
+  await jumpTo(page, "#services");
+  // The first jump ends the scroll of the click, but that can carry the page on a little.
+  await atRest(page);
   await jumpTo(page, "#services");
   await expect(current(page)).toHaveText("Services", { timeout: 2500 });
 });

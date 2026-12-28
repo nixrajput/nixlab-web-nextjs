@@ -1,5 +1,5 @@
 import { expect, test as base, type Page } from "@playwright/test";
-import { jumpTo, test } from "./helpers";
+import { jumpTo, started, swipe, test } from "./helpers";
 import { sections } from "../lib/content";
 
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
@@ -45,24 +45,25 @@ test("the disc grows out of the button, fills the screen and goes back into it",
   page,
 }) => {
   await page.goto("/");
-  const watch = () =>
-    page.evaluate(() => {
-      const radii = ((window as unknown as { radii: number[] }).radii = [] as number[]);
-      const start = performance.now();
+  await started(page);
+  /** The radius in each frame, until the disc rests. */
+  const radii = () =>
+    page.evaluate(async () => {
+      const radii: number[] = [];
+      const menu = document.querySelector("#menu")!;
+      const look = () => {
+        const shape = getComputedStyle(menu).clipPath;
+        radii.push(parseFloat(shape.match(/circle\(([\d.]+)/)![1]));
+      };
       // From here and not with a tap, so the first frames are in the list on a slow machine too.
       document.querySelector<HTMLElement>("button.menu-button")!.click();
-      const look = () => {
-        const shape = getComputedStyle(document.querySelector("#menu")!).clipPath;
-        radii.push(parseFloat(shape.match(/circle\(([\d.]+)/)![1]));
-        if (performance.now() - start < 900) requestAnimationFrame(look);
-      };
+      do {
+        look();
+        await new Promise(requestAnimationFrame);
+      } while (menu.getAnimations().length);
       look();
+      return radii;
     });
-  const radii = async () => {
-    await page.waitForTimeout(1000);
-    return page.evaluate(() => (window as unknown as { radii: number[] }).radii);
-  };
-  await watch();
   const out = await radii();
   expect(out[0]).toBe(0);
   expect(out.filter((r) => r > 5 && r < 800).length).toBeGreaterThan(5);
@@ -78,7 +79,6 @@ test("the disc grows out of the button, fills the screen and goes back into it",
   ]);
   expect(middle.at(-1)).toBeGreaterThan(box!.y);
   expect(middle.at(-1)).toBeLessThan(box!.y + box!.height);
-  await watch();
   const back = await radii();
   expect(back.every((r, i) => !i || r <= back[i - 1])).toBe(true);
   expect(back.at(-1)).toBe(0);
@@ -87,6 +87,7 @@ test("the disc grows out of the button, fills the screen and goes back into it",
 
 test("a second tap turns the disc round where it is", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   const radius = () =>
     menu(page).evaluate((menu) =>
       parseFloat(getComputedStyle(menu).clipPath.match(/circle\(([\d.]+)/)![1]),
@@ -95,17 +96,23 @@ test("a second tap turns the disc round where it is", async ({ page }) => {
     const menu = document.querySelector("#menu")!;
     const button = document.querySelector<HTMLElement>("button.menu-button")!;
     const radius = () => parseFloat(getComputedStyle(menu).clipPath.match(/circle\(([\d.]+)/)![1]);
-    button.click();
-    await new Promise((done) => setTimeout(done, 240));
+    // React changes the page before the next task, so no frame comes between a tap and the look at the disc.
+    const tap = async () => {
+      button.click();
+      await null;
+    };
+    await tap();
+    const [disc] = menu.getAnimations();
+    disc.pause();
+    disc.currentTime = 240;
     const before = radius();
-    button.click();
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
-    return { before, change: Math.abs(radius() - before) };
+    await tap();
+    return { before, open: button.ariaExpanded, change: Math.abs(radius() - before) };
   });
+  expect(jump.open).toBe("false");
   expect(jump.before).toBeGreaterThan(20);
   expect(jump.before).toBeLessThan(900);
-  expect(jump.change).toBeLessThan(120);
+  expect(jump.change).toBeLessThan(1);
   await expect.poll(radius).toBe(0);
   await expect(menu(page)).toBeHidden();
   await expect.poll(() => locked(page)).toEqual(free);
@@ -163,13 +170,7 @@ test("the page behind is locked and out of reach, and the focus goes in and back
     );
   }
   expect(new Set(stops)).toEqual(new Set(["header", "browser"]));
-  const client = await page.context().newCDPSession(page);
-  await client.send("Input.synthesizeScrollGesture", {
-    x: 195,
-    y: 500,
-    yDistance: -300,
-    gestureSourceType: "touch",
-  });
+  await swipe(page, 195, 500, 0, -300);
   expect(await page.evaluate(() => scrollY)).toBe(before);
   await page.keyboard.press("Escape");
   await expect(button(page)).toBeFocused();

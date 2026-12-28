@@ -35,6 +35,43 @@ export const jumpTo = (page: Page, selector: string, offset = 0) =>
       scrollTo({ top, behavior: "instant" });
     }, offset);
 
+/** Waits until React runs the page. The load event can come before that. Only for the home page. */
+export const started = (page: Page) =>
+  expect(page.locator(".pour")).toHaveAttribute("style", /--r/);
+
+/** Waits until nothing has scrolled for 200 ms. */
+export const atRest = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let timer = setTimeout(done, 200);
+        const again = () => {
+          clearTimeout(timer);
+          timer = setTimeout(done, 200);
+        };
+        addEventListener("scroll", again, { passive: true, capture: true });
+      }),
+  );
+
+/**
+ * Moves a finger, which rests before it lifts, so the page does not fly on.
+ * `Input.synthesizeScrollGesture` is shorter, but on Linux its touch scrolls nothing.
+ */
+export const swipe = async (page: Page, x: number, y: number, byX: number, byY: number) => {
+  const client = await page.context().newCDPSession(page);
+  const start = Date.now() / 1000 - 1;
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", after: number, part?: number) =>
+    client.send("Input.dispatchTouchEvent", {
+      type,
+      timestamp: start + after,
+      touchPoints: part === undefined ? [] : [{ x: x + byX * part, y: y + byY * part }],
+    });
+  await touch("touchStart", 0, 0);
+  for (let i = 1; i <= 10; i++) await touch("touchMove", i * 0.02, i / 10);
+  await touch("touchEnd", 0.7);
+  await atRest(page);
+};
+
 /** The number of running animations inside the elements that fit the selector. */
 export const running = (page: Page, selector: string) =>
   page.evaluate(
