@@ -18,26 +18,54 @@ const changesOf = (page: Page) =>
   });
 
 /**
- * Jumps two frames after the observers start, while the page has many tasks, as on a slow phone.
- * The browser then reports both places of an element in one call, the older one first.
+ * Jumps right after the observers start, until `gone` of the element is above the window. Each observer then gets what
+ * the browser reports before and after the jump in one call, the older one first. A busy page does the same, but not
+ * every time. `data-batch` on an element is the number of its reports in that call.
  */
-const jumpWhileBusy = (page: Page, selector: string) =>
-  page.addInitScript((selector) => {
-    const { observe } = IntersectionObserver.prototype;
-    IntersectionObserver.prototype.observe = function (target) {
-      observe.call(this, target);
-      if (!target.matches(".stage .view")) return;
-      const end = performance.now() + 1000;
-      const work = () => {
-        for (const start = performance.now(); performance.now() - start < 50;);
-        if (performance.now() < end) setTimeout(work);
+const jumpInOneCall = (page: Page, selector: string, gone = 0) =>
+  page.addInitScript(
+    ({ selector, gone }) => {
+      const observers: (() => void)[] = [];
+      let holds = true;
+      window.IntersectionObserver = class extends IntersectionObserver {
+        constructor(call: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          const held: IntersectionObserverEntry[] = [];
+          super((entries, observer) => {
+            if (holds) held.push(...entries);
+            else call(entries, observer);
+          }, options);
+          observers.push(() => {
+            held.push(...this.takeRecords());
+            for (const { target } of held) {
+              const reports = held.filter((entry) => entry.target === target);
+              target.setAttribute("data-batch", `${reports.length}`);
+            }
+            if (held.length) call(held, this);
+          });
+        }
+        observe(target: Element) {
+          super.observe(target);
+          if (!target.matches(".stage .view")) return;
+          const jump = () => {
+            const { top, height } = document.querySelector(selector)!.getBoundingClientRect();
+            scrollTo({ top: scrollY + top + height * gone, behavior: "instant" });
+          };
+          const report = () => {
+            holds = false;
+            for (const observer of observers) observer();
+          };
+          // The browser looks at the end of each frame: first before the jump, then after it.
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              jump();
+              requestAnimationFrame(report);
+            }),
+          );
+        }
       };
-      for (let i = 0; i < 4; i++) setTimeout(work);
-      const jump = () =>
-        document.querySelector(selector)!.scrollIntoView({ block: "center", behavior: "instant" });
-      requestAnimationFrame(() => requestAnimationFrame(jump));
-    };
-  }, selector);
+    },
+    { selector, gone },
+  );
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -269,15 +297,31 @@ test.describe("hero story", () => {
     expect(await running(page, ".stage")).toBe(0);
   });
 
-  test("rests off screen after a jump on a busy page, and the bar has its glass", async ({
+  test("rests off screen after two reports in one call, and the bar has its glass", async ({
     page,
   }) => {
-    await jumpWhileBusy(page, "#contact");
+    await jumpInOneCall(page, "#contact");
     await page.goto("/");
+    await expect(page.locator(".view")).toHaveAttribute("data-batch", "2");
+    await expect(page.locator("i.h-6")).toHaveAttribute("data-batch", "2");
     await expect(page.locator("#contact")).toBeInViewport();
     await expect(page.locator("header")).toHaveAttribute("data-scrolled", "true");
     expect(await changesOf(page)).toBe(0);
     expect(await running(page, ".stage")).toBe(0);
+  });
+
+  test("goes on after two reports in one call when a third of the stage stays on the screen", async ({
+    page,
+  }) => {
+    await jumpInOneCall(page, ".view", 0.65);
+    await page.goto("/");
+    await expect(page.locator(".view")).toHaveAttribute("data-batch", "2");
+    const part = await page.locator(".view").evaluate((view) => {
+      const { bottom, height } = view.getBoundingClientRect();
+      return bottom / height;
+    });
+    expect(part).toBeCloseTo(0.35, 1);
+    await expect(stage(page)).toHaveClass(/s0/, { timeout: 8000 });
   });
 
   test("rests in a hidden tab", async ({ page }) => {
@@ -534,11 +578,13 @@ test.describe("numbers", () => {
     for (const number of finals) expect(html).toContain(`<span>${number}</span>`);
   });
 
-  test("count after a jump on a busy page", async ({ page }) => {
-    await jumpWhileBusy(page, ".bars");
+  test("count after two reports in one call", async ({ page }) => {
+    await jumpInOneCall(page, ".bars");
     await page.goto("/");
     test.skip(!(await page.locator(".bars").count()), "No source answered during the build");
-    await expect(page.locator(".bars [data-count]").first()).toHaveAttribute("data-count", "done");
+    const number = page.locator(".bars [data-count]").first();
+    await expect(number).toHaveAttribute("data-batch", "2");
+    await expect(number).toHaveAttribute("data-count", "done");
   });
 
   for (const [name, path, width, height, link] of [
