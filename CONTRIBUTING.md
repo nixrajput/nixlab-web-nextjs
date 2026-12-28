@@ -11,7 +11,7 @@ git config commit.template .gitmessage
 pnpm install
 ```
 
-You need Node.js 26, pnpm and Google Chrome. The [README](README.md#settings) explains the three variables. Dummy values are enough for the checks:
+The README lists [what you need](README.md#prerequisites) and explains the [three variables](README.md#settings). Dummy values are enough for the checks:
 
 ```bash
 export RESEND_API_KEY=dummy CONTACT_FROM=site@example.test CONTACT_CC=copy@example.test
