@@ -229,7 +229,7 @@ test("the data for search engines says what the page says", async ({ page }) => 
   await expect(page.locator("script[type='application/ld+json']")).toHaveCount(0);
 });
 
-test("the browser icons are served, with the N of the logo", async ({ page, request }) => {
+test("the browser icons are served, with the wide N of the disc", async ({ page, request }) => {
   await page.goto("/");
   for (const [path, type] of [
     ["/favicon.ico", "image/x-icon"],
@@ -240,8 +240,12 @@ test("the browser icons are served, with the N of the logo", async ({ page, requ
     const icon = await request.get(path);
     expect([icon.status(), icon.headers()["content-type"]], path).toEqual([200, type]);
   }
-  const letter = await page.locator("#contact mask path").getAttribute("d");
+  const cut = page.locator("#contact mask path");
+  const letter = await cut.getAttribute("d");
   expect(await (await request.get("/icon.svg")).text()).toContain(`d="${letter}"`);
+  // A narrow N looks stretched in the round. The disc is 72 wide.
+  const width = await cut.evaluate((path: SVGPathElement) => path.getBBox().width);
+  expect(width).toBeGreaterThanOrEqual(0.7 * 72);
 });
 
 test("addresses of the old site lead to their new place, and dead ones stay dead", async ({
