@@ -46,10 +46,11 @@ test("the disc grows out of the button, fills the screen and goes back into it",
 }) => {
   await page.goto("/");
   await started(page);
-  /** The radius in each frame, until the disc rests. */
+  /** The radius in each frame until the disc rests, and the time in ms that the browser plans for it. */
   const radii = () =>
     page.evaluate(async () => {
       const radii: number[] = [];
+      let time = 0;
       const menu = document.querySelector("#menu")!;
       const look = () => {
         const shape = getComputedStyle(menu).clipPath;
@@ -60,11 +61,14 @@ test("the disc grows out of the button, fills the screen and goes back into it",
       do {
         look();
         await new Promise(requestAnimationFrame);
+        for (const { effect } of menu.getAnimations())
+          time = Math.max(time, Number(effect!.getComputedTiming().endTime));
       } while (menu.getAnimations().length);
       look();
-      return radii;
+      return { radii, time };
     });
-  const out = await radii();
+  const { radii: out, time: opening } = await radii();
+  expect(opening).toBeLessThan(900);
   expect(out[0]).toBe(0);
   expect(out.filter((r) => r > 5 && r < 800).length).toBeGreaterThan(5);
   expect(out.every((r, i) => !i || r >= out[i - 1])).toBe(true);
@@ -79,7 +83,8 @@ test("the disc grows out of the button, fills the screen and goes back into it",
   ]);
   expect(middle.at(-1)).toBeGreaterThan(box!.y);
   expect(middle.at(-1)).toBeLessThan(box!.y + box!.height);
-  const back = await radii();
+  const { radii: back, time: closing } = await radii();
+  expect(closing).toBeLessThan(900);
   expect(back.every((r, i) => !i || r <= back[i - 1])).toBe(true);
   expect(back.at(-1)).toBe(0);
   await expect(menu(page)).toBeHidden();
@@ -107,12 +112,19 @@ test("a second tap turns the disc round where it is", async ({ page }) => {
     disc.currentTime = 240;
     const before = radius();
     await tap();
-    return { before, open: button.ariaExpanded, change: Math.abs(radius() - before) };
+    const open = button.ariaExpanded;
+    const radii = [radius()];
+    while (radii.length < 6 || menu.getAnimations().length) {
+      await new Promise(requestAnimationFrame);
+      radii.push(radius());
+    }
+    return { before, open, radii };
   });
   expect(jump.open).toBe("false");
   expect(jump.before).toBeGreaterThan(20);
   expect(jump.before).toBeLessThan(900);
-  expect(jump.change).toBeLessThan(1);
+  expect(Math.abs(jump.radii[0] - jump.before)).toBeLessThan(1);
+  expect(jump.radii.every((r, i) => !i || r <= jump.radii[i - 1])).toBe(true);
   await expect.poll(radius).toBe(0);
   await expect(menu(page)).toBeHidden();
   await expect.poll(() => locked(page)).toEqual(free);

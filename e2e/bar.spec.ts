@@ -297,6 +297,10 @@ test("a second click on the way wins at once", async ({ page }) => {
 });
 
 test("the visitor's own scroll takes over from a click", async ({ page }) => {
+  // The end of a scroll takes the mark away too. Only the wheel may do it here.
+  await page.addInitScript(() =>
+    addEventListener("scrollend", (event) => event.stopImmediatePropagation(), { capture: true }),
+  );
   await page.goto("/");
   await page.waitForTimeout(400);
   const about = page.locator(".nav a", { hasText: "About" });
@@ -307,7 +311,7 @@ test("the visitor's own scroll takes over from a click", async ({ page }) => {
   await page.mouse.wheel(0, 10);
   // At once, on the way to the target. Near the top of the page, no section has the mark.
   await expect(about).not.toHaveAttribute("aria-current", { timeout: 250 });
-  // The scroll of the wheel would carry the page on after a jump.
+  // The scroll to About goes on after the wheel, and would carry the page on after a jump.
   await atRest(page);
   await jumpTo(page, "#services");
   await expect(current(page)).toHaveText("Services");

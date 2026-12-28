@@ -39,15 +39,15 @@ export const jumpTo = (page: Page, selector: string, offset = 0) =>
 export const started = (page: Page) =>
   expect(page.locator(".pour")).toHaveAttribute("style", /--r/);
 
-/** Waits until nothing has scrolled for 200 ms. */
+/** Waits until nothing has scrolled for 350 ms. The site allows a gap of 300 ms in a scroll, see `REST` in lib/spy.ts. */
 export const atRest = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<void>((done) => {
-        let timer = setTimeout(done, 200);
+        let timer = setTimeout(done, 350);
         const again = () => {
           clearTimeout(timer);
-          timer = setTimeout(done, 200);
+          timer = setTimeout(done, 350);
         };
         addEventListener("scroll", again, { passive: true, capture: true });
       }),
@@ -59,16 +59,17 @@ export const atRest = (page: Page) =>
  */
 export const swipe = async (page: Page, x: number, y: number, byX: number, byY: number) => {
   const client = await page.context().newCDPSession(page);
-  const start = Date.now() / 1000 - 1;
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", after: number, part?: number) =>
+  const touch = (type: "touchStart" | "touchMove", part: number) =>
     client.send("Input.dispatchTouchEvent", {
       type,
-      timestamp: start + after,
-      touchPoints: part === undefined ? [] : [{ x: x + byX * part, y: y + byY * part }],
+      touchPoints: [{ x: x + byX * part, y: y + byY * part }],
     });
-  await touch("touchStart", 0, 0);
-  for (let i = 1; i <= 10; i++) await touch("touchMove", i * 0.02, i / 10);
-  await touch("touchEnd", 0.7);
+  await touch("touchStart", 0);
+  for (let i = 1; i <= 14; i++) {
+    await page.waitForTimeout(i > 10 ? 50 : 16);
+    await touch("touchMove", Math.min(i / 10, 1));
+  }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await atRest(page);
 };
 
