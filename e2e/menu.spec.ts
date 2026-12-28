@@ -53,8 +53,9 @@ test("the disc grows out of the button, fills the screen and goes back into it",
       let time = 0;
       const menu = document.querySelector("#menu")!;
       const look = () => {
+        // A length close to 0 comes as 6.4e-06px.
         const shape = getComputedStyle(menu).clipPath;
-        radii.push(parseFloat(shape.match(/circle\(([\d.]+)/)![1]));
+        radii.push(parseFloat(shape.match(/circle\(([\d.e-]+)/)![1]));
       };
       // From here and not with a tap, so the first frames are in the list on a slow machine too.
       document.querySelector<HTMLElement>("button.menu-button")!.click();
@@ -95,12 +96,13 @@ test("a second tap turns the disc round where it is", async ({ page }) => {
   await started(page);
   const radius = () =>
     menu(page).evaluate((menu) =>
-      parseFloat(getComputedStyle(menu).clipPath.match(/circle\(([\d.]+)/)![1]),
+      parseFloat(getComputedStyle(menu).clipPath.match(/circle\(([\d.e-]+)/)![1]),
     );
   const jump = await page.evaluate(async () => {
     const menu = document.querySelector("#menu")!;
     const button = document.querySelector<HTMLElement>("button.menu-button")!;
-    const radius = () => parseFloat(getComputedStyle(menu).clipPath.match(/circle\(([\d.]+)/)![1]);
+    const radius = () =>
+      parseFloat(getComputedStyle(menu).clipPath.match(/circle\(([\d.e-]+)/)![1]);
     // React changes the page before the next task, so no frame comes between a tap and the look at the disc.
     const tap = async () => {
       button.click();
