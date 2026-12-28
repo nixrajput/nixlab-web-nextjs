@@ -30,6 +30,7 @@
     "nosniff",
     "nvmrc",
     "requestfailed",
+    "shellcheck",
     "vercel",
     "webp"
   ],
