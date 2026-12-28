@@ -1,0 +1,3 @@
+# Only the root package. Without this list, pnpm 10.4 stops before it can switch to the version pinned in package.json.
+packages:
+  - .

@@ -1,0 +1,2686 @@
+@import "tailwindcss";
+
+/* Without animations or JavaScript. */
+@custom-variant still {
+  [data-motion="off"] & {
+    @slot;
+  }
+  @media (scripting: none) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-on: var(--on);
+  --color-crit: var(--crit);
+  --color-n3: var(--n3);
+  --color-n8: var(--n8);
+  --color-n9: var(--n9);
+  --color-a2: var(--a2);
+  --color-a3: var(--a3);
+  --color-a7: var(--a7);
+  --color-a9: var(--a9);
+  --color-a10: var(--a10);
+  --color-a11: var(--a11);
+  --color-deep: var(--deep);
+  --color-deepink: var(--deepink);
+  --color-deepmut: var(--deepmut);
+  --color-deepline: var(--deepline);
+  --font-disp: var(--disp);
+  --breakpoint-*: initial;
+  --breakpoint-sm: 37.5625rem;
+  --breakpoint-lg: 58.8125rem;
+}
+
+/* Stands in for Anybody while it loads: about as wide and as heavy, so the words hardly move. */
+@font-face {
+  font-family: "Anybody Wait";
+  font-weight: 100 900;
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Bold"), local("Helvetica-Bold"),
+    local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold");
+  size-adjust: 132%;
+  ascent-override: 60%;
+  descent-override: 18%;
+  line-gap-override: 0%;
+}
+
+/* n = neutral, a = fuchsine. 1 is the page background, 12 is the strongest text. */
+:root {
+  color-scheme: light dark;
+  --head: 4.75rem;
+  /* The space at both sides of the page. On a phone on its side, the notch needs more. */
+  --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  /*
+   * The hero on big windows: the drawing, the headline and the space between them. The longest line of the headline is
+   * 9.6 times as wide as its font size. At the backend, the lens reaches 3% below the drawing, and the line under that
+   * needs about 4rem.
+   */
+  --hero-most: max(16rem, min(44.5vw, (100svh - var(--head) - 4.25rem) / 1.035, 100rem));
+  --hero-big: min(4.15vw, max(5rem, 8svh), 10rem);
+  --hero-text: calc(var(--hero-big) * 9.6 + clamp(2rem, 4vw, 58px));
+  /* In line with the sections where they fill the window, and in the middle on bigger windows. The bar does the same. */
+  --side: max(
+    var(--gutter),
+    min((100vw - 1240px) / 2, max(100px, (100vw - var(--hero-most) - var(--hero-text)) / 2))
+  );
+  /* The drawing ends where the bar ends. */
+  --hero-size: min(var(--hero-most), 100vw - 2 * var(--side) - var(--hero-text));
+  --bar: max(100vw - 2 * var(--side), 77.5rem);
+  --n1: light-dark(#fafcfa, #0d0f0e);
+  --n2: light-dark(#f4f6f5, #131614);
+  --n3: light-dark(#ebefed, #1b1e1c);
+  --n4: light-dark(#e3e7e4, #212623);
+  --n5: light-dark(#dadfdc, #282d2b);
+  --n6: light-dark(#cfd4d1, #323734);
+  --n7: light-dark(#bfc5c1, #414743);
+  --n8: light-dark(#a4aba7, #565f5a);
+  --n9: light-dark(#7b827e, #6e7772);
+  --n10: light-dark(#6f7772, #7d8581);
+  --n11: light-dark(#5e6561, #afb6b2);
+  --n12: light-dark(#232825, #e8ecea);
+  --a1: light-dark(#fff9fb, #17090f);
+  --a2: light-dark(#fff2f6, #210e15);
+  --a3: light-dark(#ffe6ee, #31111e);
+  --a4: light-dark(#ffdbe7, #401026);
+  --a5: light-dark(#ffcedf, #4e112e);
+  --a6: light-dark(#ffbdd5, #5f1438);
+  --a7: light-dark(#ffa4c6, #781b48);
+  --a8: light-dark(#fa75ad, #9d255f);
+  --a9: light-dark(#c10570, #c50f73);
+  --a10: light-dark(#a90061, #d3277e);
+  --a11: light-dark(#af1567, #ff88b7);
+  --a12: light-dark(#4b0028, #ffe2ec);
+  --on: light-dark(#fff, #fff);
+  --hov: light-dark(#a90061, #a90061);
+  --al5: #ffcedf;
+  --deep: light-dark(#4b0028, #31111e);
+  --night: light-dark(#4b0028, #17090f);
+  --deepink: light-dark(#fff2f6, #ffe2ec);
+  --deepmut: light-dark(#ffbdd5, #ff88b7);
+  --deepline: light-dark(#af1567, #781b48);
+  --deepbig: light-dark(#c10570, #c50f73);
+  --crit: light-dark(#ac321e, #ff9b85);
+  --shine: light-dark(#fffffff2, #ffffff47);
+  --edge: light-dark(#ffffff80, #ffffff1a);
+  --shade: light-dark(#4b002824, #00000073);
+  --bg: var(--n1);
+  --ink: var(--n12);
+  --mut: var(--n11);
+  --out: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --io: cubic-bezier(0.65, 0, 0.3, 1);
+  --disp: var(--font-anybody), "Anybody Wait", system-ui, sans-serif;
+  --text: var(--font-archivo), system-ui, sans-serif;
+}
+
+/* Only the hero of the home page is wider than the sections. Elsewhere the bar ends where they end. */
+:root:not(:has(.hero)) {
+  --bar: 77.5rem;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    min-width: 0;
+  }
+  html {
+    scroll-padding-top: var(--head);
+    -webkit-text-size-adjust: 100%;
+    font-family: var(--text);
+  }
+  body {
+    padding-top: var(--head);
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 1.0625rem/1.6 var(--text);
+    overflow-x: clip;
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2,
+  .big {
+    font-family: var(--disp);
+    font-weight: 750;
+    font-stretch: 112%;
+    line-height: 1.02;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: min(4.5vw, 5rem);
+    font-stretch: 118%;
+    line-height: 1.05;
+  }
+  h2 {
+    font-size: min(max(2.125rem, 4.6vw), 11vw, 4rem);
+  }
+  h3 {
+    font-family: var(--disp);
+    font-weight: 700;
+    font-stretch: 108%;
+    font-size: 1.375rem;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  @media (width < 58.8125rem) {
+    h1 {
+      font-size: min(9vw, 4rem);
+    }
+  }
+  @media (width < 37.5625rem) {
+    body {
+      font-size: 1rem;
+    }
+  }
+}
+
+@layer components {
+  .wrap {
+    width: min(1240px, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+  .band {
+    padding-block: clamp(72px, 10vw, 144px);
+  }
+  .link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    font-weight: 650;
+    color: var(--a11);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 26px;
+    border-radius: 26px;
+    background: var(--a9);
+    color: var(--on);
+    font-weight: 650;
+    text-decoration: none;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition: transform 0.16s var(--out);
+  }
+  .btn::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: var(--mx, 50%);
+    top: var(--my, 100%);
+    width: 20px;
+    height: 20px;
+    margin: -10px;
+    border-radius: 50%;
+    background: var(--hov);
+    transform: scale(0);
+    transition: transform 0.42s var(--out);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  /* An outlined button fills with the colour of its outline. */
+  .btn.line {
+    --rim: var(--ink);
+    --hole: var(--bg);
+  }
+  .btn.outline {
+    --rim: var(--on);
+    --hole: var(--a9);
+  }
+  .btn.line,
+  .btn.outline {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--rim);
+    /* One number drives the disc and the text, so they stay together when the pointer leaves halfway. */
+    /* The text changes when the disc is about halfway across it. */
+    color: color-mix(
+      in srgb,
+      var(--hole) clamp(0%, (var(--filled) - 0.15) * 2500%, 100%),
+      var(--rim)
+    );
+    transition:
+      transform 0.16s var(--out),
+      --filled 0.46s var(--io);
+  }
+  .btn.line::before,
+  .btn.outline::before {
+    background: var(--rim);
+    transform: scale(calc(var(--filled) * 34));
+    transition: none;
+  }
+  /* There it is as wide as the window. */
+  @media (width < 37.5625rem) {
+    .btn.outline::before {
+      transform: scale(calc(var(--filled) * 60));
+    }
+  }
+
+  .btn.light {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .btn.light::before {
+    background: var(--n4);
+  }
+
+  /* logo */
+  /* The word is there twice: in the text colour, and in the colour of the letters on the disc. */
+  .mark {
+    fill: var(--ink);
+    display: block;
+    height: 54px;
+    width: auto;
+    overflow: visible;
+  }
+  .mark > .over {
+    fill: var(--on);
+  }
+  .mark .lens {
+    transition: transform 0.5s var(--io);
+  }
+  .logo:focus-visible .lens {
+    transform: translateX(72px);
+  }
+
+  @media (hover: hover) {
+    .btn:not(.line, .outline):hover::before {
+      transform: scale(34);
+    }
+    .btn:is(.line, .outline):hover {
+      --filled: 1;
+    }
+    .logo:hover .lens {
+      transform: translateX(72px);
+    }
+  }
+
+  /* The bar has the same place and size at every scroll position. Only its glass fades in. */
+  /* Not sticky: for the focus in a sticky bar, Chrome and Safari scroll the page. */
+  header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    height: var(--head);
+    pointer-events: none;
+  }
+  .top-bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    width: min(var(--bar), 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+  .top-bar > * {
+    position: relative;
+    pointer-events: auto;
+  }
+  .frost {
+    background: color-mix(in srgb, var(--bg) var(--solid, 70%), transparent);
+    backdrop-filter: blur(var(--blur, 10px)) saturate(1.7);
+    box-shadow:
+      inset 0 1.5px 1px -0.5px var(--shine),
+      inset 0 0 0 1px var(--edge),
+      inset 0 -10px 14px -12px var(--shine),
+      0 1px 3px var(--shade),
+      0 12px 32px -10px var(--shade);
+  }
+  [data-bends] .glass {
+    backdrop-filter: blur(7px) url("#bend") saturate(1.7);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .frost {
+      background: var(--bg);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .frost,
+    [data-bends] .glass {
+      background: var(--bg);
+      backdrop-filter: none;
+    }
+  }
+  /* The bright line and the soft light are at the lower edge, because the other edges are the edges of the window. */
+  .glass {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s var(--out);
+    box-shadow:
+      inset 0 -1.5px 1px -0.5px var(--shine),
+      inset 0 -14px 16px -14px var(--shine),
+      0 1px 2px var(--shade),
+      0 10px 28px -10px var(--shade);
+  }
+  [data-scrolled="true"] {
+    pointer-events: auto;
+  }
+  [data-scrolled="true"] .glass {
+    opacity: 1;
+  }
+  .tools {
+    display: none;
+    margin-left: auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .offer {
+    width: 10rem;
+    min-height: 44px;
+    padding: 0;
+    white-space: nowrap;
+    transition:
+      transform 0.4s var(--out),
+      opacity 0.25s var(--out),
+      visibility 0.4s;
+  }
+  /* Its room stays free, so the links never move below a resting mouse. */
+  @media (scripting: enabled) {
+    [data-offers="false"] .offer {
+      visibility: hidden;
+      opacity: 0;
+      transform: scale(0.8);
+    }
+  }
+  .links {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .links > a,
+  .pill > span {
+    display: block;
+  }
+  .links > a > span,
+  .pill > span > span {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    border-radius: 99px;
+  }
+  .links .pill {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: inherit;
+    gap: inherit;
+    background: var(--ink);
+    color: var(--bg);
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  .nav {
+    font-weight: 550;
+  }
+  .nav > a > span,
+  .nav .pill > span > span {
+    /* At the smallest width of this bar, seven links just fit. */
+    padding-inline: min(0.875rem, 0.4375rem + (100vw - 58.8125rem) * 0.035);
+  }
+  @media (width >= 58.8125rem) {
+    .tools {
+      display: flex;
+    }
+  }
+  @media (scripting: none) {
+    .nav > a:hover {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  .icon {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .look-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    transition: background 0.1s;
+  }
+  .look-button:hover,
+  .look-button:has(+ :popover-open) {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
+  }
+  .frost[popover] {
+    --solid: 82%;
+    --blur: 18px;
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    color: var(--ink);
+    overscroll-behavior: contain;
+    transform-origin: 100% 0;
+    transition:
+      opacity 0.1s var(--io),
+      transform 0.1s var(--io),
+      display 0.1s allow-discrete,
+      overlay 0.1s allow-discrete;
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  .frost:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: 0.18s;
+    transition-timing-function: var(--out);
+  }
+  @starting-style {
+    .frost:popover-open {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  #look {
+    top: calc(var(--head) + 2px);
+    right: calc(max(var(--gutter), (100vw - var(--bar)) / 2) - 8px);
+    width: 18.5rem;
+    padding: 10px;
+    border-radius: 26px;
+  }
+  .look fieldset {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .look fieldset label {
+    position: relative;
+  }
+  .look input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .look fieldset span {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 12px 4px 10px;
+    border-radius: 16px;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    font-weight: 600;
+    transition: background 0.1s;
+  }
+  .look fieldset label:hover span {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
+  .look fieldset input:checked + span {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .switch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    margin-top: 8px;
+    padding: 4px 10px 0;
+    border-top: 1px solid var(--n7);
+    font-weight: 600;
+  }
+  .switch i {
+    width: 46px;
+    height: 28px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--n9);
+    transition: background 0.15s;
+  }
+  .switch i::after {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.22s var(--out);
+  }
+  .switch input:checked + i {
+    background: var(--a9);
+  }
+  .switch input:checked + i::after {
+    transform: translateX(18px);
+  }
+  .look input:focus-visible + * {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* The menu of small windows */
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    margin-left: auto;
+    padding-inline: min(0.9375rem, 4vw);
+    border-radius: 22px;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    font-weight: 650;
+  }
+  /* After a tap, Safari shows a ring on an element that gets the focus from a script. */
+  [data-quiet]:focus-visible {
+    outline: none;
+  }
+  .lines {
+    display: grid;
+    width: 18px;
+  }
+  .lines i {
+    grid-area: 1/1;
+    height: 2.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: translateY(-3.5px);
+    transition: transform 0.36s var(--io);
+  }
+  .lines i + i {
+    transform: translateY(3.5px);
+  }
+  [data-menu="true"] .lines i {
+    transform: rotate(45deg);
+  }
+  [data-menu="true"] .lines i + i {
+    transform: rotate(-45deg);
+  }
+  .label {
+    display: grid;
+  }
+  .label span {
+    grid-area: 1/1;
+    transition:
+      opacity 0.2s var(--io),
+      transform 0.36s var(--io);
+  }
+  .label [aria-hidden="true"] {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .label [aria-hidden="true"]:first-child {
+    transform: translateY(-8px);
+  }
+
+  #menu {
+    --close: 0.36s;
+    --disc: calc(100% - var(--gutter) - 3rem) calc(var(--head) / 2);
+    /* White on fuchsine for everything inside. */
+    --bg: var(--a9);
+    --ink: var(--on);
+    --hov: var(--deepink);
+    --n7: #ffffff66;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: 100lvh;
+    /* The page colour, for Safari: see ::before. */
+    background: var(--n1);
+    color: var(--ink);
+    outline: none;
+    /* Only its links and controls take a tap. The rest falls through to the real bar. */
+    pointer-events: none;
+    clip-path: circle(0px at var(--disc));
+    visibility: hidden;
+    transition:
+      clip-path var(--close) var(--io),
+      visibility 0s var(--close);
+  }
+  /* Next to the growing disc, a tap must not reach the page. */
+  header[data-menu="true"]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: auto;
+  }
+  /*
+   * Safari colours its own bars with the background of a fixed or sticky box at the edge of the window, and keeps that
+   * colour after the box has gone. Without a background it takes the pixels. So the box itself has the page colour.
+   */
+  #menu::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--bg);
+  }
+  [data-menu="true"] #menu {
+    clip-path: circle(hypot(100vw, 100lvh) at var(--disc));
+    visibility: visible;
+    transition:
+      clip-path 0.48s var(--io),
+      visibility 0s;
+  }
+  #menu .top-bar {
+    height: var(--head);
+  }
+  #menu .top-bar > * {
+    pointer-events: none;
+  }
+  /* The focus is on the real button, and the disc covers it. */
+  header:has(button.menu-button:focus-visible:not([data-quiet])) #menu .menu-button,
+  header:has(a.logo:focus-visible) #menu .logo {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  /* The logo in its inverse form */
+  #menu .mark {
+    & > circle {
+      fill: var(--ink);
+    }
+    & > .over {
+      fill: var(--a9);
+    }
+  }
+  .menu-in {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    height: calc(100dvh - var(--head));
+    padding: 6px var(--gutter) max(12px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* The finger can slide over the links where nothing has to scroll. */
+  .menu-in:not([data-scrolls]) .menu-links {
+    touch-action: pinch-zoom;
+  }
+  /* A phone on its side: two columns. */
+  @media (width >= 37.5rem) and (height <= 31.25rem) {
+    .menu-in {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+    }
+  }
+  .menu-links {
+    flex: none;
+    flex-direction: column;
+    gap: 0;
+    margin-left: -10px;
+    font-family: var(--disp);
+    font-weight: 750;
+    font-stretch: 110%;
+    letter-spacing: -0.015em;
+    /* What is left of the screen, for seven links. */
+    --row: clamp(44px, (100dvh - var(--head) - 14.9rem) / 7, 68px);
+    font-size: min(var(--row) * 0.62, 9.5vw);
+    line-height: 1;
+  }
+  .menu-links > a:focus-visible {
+    outline: none;
+    & > span {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+  }
+  .menu-links > a > span,
+  .menu-links .pill > span > span {
+    height: var(--row);
+    /* The letters sit high in this typeface. */
+    padding: 0.1em 14px 0;
+  }
+  .menu-end {
+    display: grid;
+    flex: none;
+    gap: 8px;
+    max-width: 30rem;
+  }
+  .menu-end .btn {
+    min-height: 48px;
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .menu-end fieldset span {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: 22px;
+  }
+  .menu-end .switch {
+    min-height: 45px;
+    margin-top: 6px;
+    padding: 0;
+  }
+  .menu-end .switch i {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+  .menu-end .switch input:checked + i {
+    background: var(--ink);
+  }
+  .menu-end .switch input:checked + i::after {
+    background: var(--bg);
+  }
+  .social {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    border-top: 1px solid var(--n7);
+  }
+  .social a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    font-weight: 600;
+  }
+  .social a:first-child {
+    justify-content: start;
+  }
+  .social a:last-child {
+    justify-content: end;
+  }
+
+  /* The words come in one after the other. When the menu closes, the disc takes them away. */
+  @media (scripting: enabled) {
+    .menu-links > a > span,
+    .menu-links .pill > span > span,
+    .menu-end > * {
+      opacity: 0;
+      transform: translateY(20px);
+      transition:
+        opacity 0s var(--close),
+        transform 0s var(--close);
+    }
+    /* Not further than the padding below, so no scrollbar comes up. */
+    .menu-end > * {
+      transform: translateY(12px);
+      --i: 7;
+    }
+    .menu-end > * + * {
+      --i: 8;
+    }
+    .menu-end > * + * + * {
+      --i: 9;
+    }
+    [data-menu="true"] .menu-links > a > span,
+    [data-menu="true"] .menu-links .pill > span > span,
+    [data-menu="true"] .menu-end > * {
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity 0.28s var(--out),
+        transform 0.42s var(--out);
+      transition-delay: calc(0.14s + var(--i) * 0.04s);
+    }
+  }
+  /* Without JavaScript the address #menu opens it, and every link closes it. */
+  @media (scripting: none) {
+    button.menu-button,
+    :root:has(#menu:target) a.menu-button[href="#menu"],
+    :root:not(:has(#menu:target)) a.menu-button[href="#main"],
+    #menu .menu-button {
+      display: none;
+    }
+    #menu:target {
+      clip-path: none;
+      visibility: visible;
+    }
+    :root:has(#menu:target) header > .top-bar {
+      z-index: 3;
+      color: var(--on);
+    }
+    :root:has(#menu:target) header > .top-bar .logo {
+      opacity: 0;
+    }
+  }
+  @media (width >= 58.8125rem) {
+    .menu-button,
+    #menu {
+      display: none;
+    }
+  }
+
+  /* hero: it starts under the bar and fills the first screen */
+  .hero {
+    display: flow-root;
+    position: relative;
+    overflow: clip;
+    margin-top: calc(var(--head) * -1);
+    padding-top: var(--head);
+  }
+  .hero .say {
+    padding-top: 2rem;
+  }
+  .hero .say p {
+    max-width: 44ch;
+    text-wrap: pretty;
+    margin-block: 1.75rem 2.25rem;
+    font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
+  }
+  .starts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    width: fit-content;
+    white-space: nowrap;
+  }
+  @media (width >= 58.8125rem) {
+    .hero {
+      display: grid;
+      align-items: center;
+      min-height: 100svh;
+      --size: var(--hero-size);
+      --big: var(--hero-big);
+    }
+    .hero-in {
+      display: flex;
+      align-items: center;
+      gap: clamp(2rem, 4vw, 58px);
+      width: calc(100vw - var(--side) - max(24px, var(--side)));
+      margin-left: var(--side);
+    }
+    .hero .stage {
+      margin-left: auto;
+    }
+    .hero .say {
+      flex: none;
+      width: calc(var(--big) * 9.6);
+      margin: 0;
+      padding: 0 0 2.5rem;
+    }
+    .hero h1 {
+      font-size: var(--big);
+    }
+    .hero .say p {
+      max-width: 36em;
+      margin-block: 1.4em 1.8em;
+      font-size: clamp(1.125rem, min(1.5vw, max(1.3125rem, 2.1svh)), 2.25rem);
+    }
+    .hero .btn {
+      font-size: clamp(1.0625rem, 1.45svh, 1.75rem);
+      min-height: 3.06em;
+      padding-inline: 1.53em;
+      border-radius: 1.53em;
+    }
+  }
+  /* A high window: the drawing goes below the text. */
+  @media (width >= 58.8125rem) and (max-aspect-ratio: 4/5) {
+    .hero {
+      --big: min(8vw, max(5rem, 5.5svh), 10rem);
+      --size: min(100vw - 2 * var(--gutter), 100svh - var(--head) - var(--big) * 4.2 - 23rem);
+    }
+    .hero-in {
+      flex-direction: column;
+      gap: 2rem;
+      width: auto;
+      margin-inline: var(--gutter);
+    }
+    .hero .say {
+      width: 100%;
+      padding: 0;
+    }
+    .hero .stage {
+      margin-inline: auto;
+    }
+  }
+
+  /* hero stage: the sketch draws itself, then a lens turns it into the working product */
+  .stage {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .view {
+    position: relative;
+    width: var(--size);
+    aspect-ratio: 1;
+  }
+  .view > svg {
+    overflow: visible;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .sk {
+    color: var(--n9);
+  }
+  .sk .box {
+    fill: var(--bg);
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .sk .ln {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sk .wire {
+    stroke-dasharray: 3 9;
+  }
+  .real {
+    clip-path: circle(calc(var(--open) * 1%) at 50% 50%);
+  }
+  .stage text {
+    font-family: var(--text);
+  }
+  /* Both rings move with transform only. Half of each line is hidden: below the product, or outside the lens. */
+  .rim-back circle,
+  .rim {
+    fill: none;
+    transform-box: view-box;
+    transform-origin: 0 0;
+    transform: translate(380px, 380px) scale(calc(var(--open) / 50));
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  .rim-back circle {
+    stroke: var(--ink);
+    stroke-width: 6px;
+  }
+  .rim {
+    stroke: #ffffff4d;
+    stroke-width: 10px;
+  }
+  .sk .hd {
+    fill: var(--bg);
+    stroke: var(--a9);
+    stroke-width: 2.5;
+  }
+  .cap {
+    display: grid;
+    margin-top: calc(var(--size) * 0.035 + 0.5rem);
+    padding-inline: 20px;
+    text-align: center;
+    font-size: clamp(1.0625rem, 1.5svh, 1.625rem);
+    line-height: 1.4;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .cap span {
+    grid-area: 1/1;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 0.14s var(--io),
+      transform 0s 0.14s;
+  }
+  /* The new line comes after the old one has gone. */
+  .cap .on {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.24s var(--out) 0.14s,
+      transform 0.36s var(--out) 0.14s;
+  }
+  .real .tr {
+    transition:
+      transform 0.32s var(--out),
+      opacity 0.24s var(--out);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .s0 .new,
+  .s1 .new,
+  .s2 .new,
+  .s3 .new {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  .s0 .old,
+  .s1 .old,
+  .s2 .old,
+  .s3 .old {
+    transform: translateY(-44px);
+  }
+  .s0 .done,
+  .s1 .done,
+  .s2 .done,
+  .s3 .done {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .s1 .buy {
+    transform: scale(0.93);
+  }
+  .s0 .bar,
+  .s1 .bar,
+  .s2 .bar,
+  .s3 .bar {
+    transform: scaleY(0.62);
+  }
+  .bar {
+    transform-origin: 50% 100% !important;
+  }
+  .s3 .db {
+    transform: scale(1.07);
+    transition-delay: 0.8s;
+  }
+  /* The order on its way. It runs over the drawing, so it stays in sight when the lens leaves it. */
+  .orders circle {
+    fill: #fff;
+    stroke: var(--a9);
+    stroke-width: 6;
+    opacity: 0;
+  }
+  .s3 .pk1 {
+    animation: hop-in 0.9s both;
+  }
+  .s4 .pk2 {
+    animation: hop-out 0.9s both;
+  }
+  .tap {
+    opacity: 0;
+  }
+  .s1 .tap {
+    animation: tap 0.5s var(--out) both;
+  }
+  @keyframes tap {
+    0% {
+      opacity: 0.9;
+      transform: scale(0.3);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.5);
+    }
+  }
+  .s0 .n2,
+  .s1 .n2,
+  .s2 .n2,
+  .s3 .n2,
+  .s4 .n1,
+  .s5 .n1 {
+    opacity: 0;
+  }
+  .sk .ln,
+  .sk .box {
+    stroke-dasharray: 1;
+    animation: draw 1.1s var(--io) backwards;
+  }
+  .sk .wire {
+    stroke-dasharray: 3 9;
+    animation: none;
+  }
+  .sk .hd {
+    animation: pop 0.3s var(--out) 0.8s backwards;
+  }
+  /* One number for the disc and its ring. As a clip-path and a transform, Safari ran them apart. */
+  .real,
+  .rim-back circle,
+  .rim {
+    animation: open 1s var(--io) 0.85s backwards;
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes open {
+    from {
+      --open: 0;
+    }
+  }
+  @keyframes hop-in {
+    0% {
+      opacity: 0;
+      transform: translate(560px, 640px);
+    }
+    15% {
+      opacity: 1;
+      transform: translate(560px, 664px);
+      animation-timing-function: var(--io);
+    }
+    88% {
+      opacity: 1;
+      transform: translate(410px, 664px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(410px, 664px) scale(0.4);
+    }
+  }
+  @keyframes hop-out {
+    0% {
+      opacity: 0;
+      transform: translate(190px, 664px);
+      animation-timing-function: ease-in;
+    }
+    30% {
+      opacity: 1;
+      transform: translate(120px, 664px);
+      animation-timing-function: ease-out;
+    }
+    88% {
+      opacity: 1;
+      transform: translate(120px, 478px);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(120px, 478px) scale(0.4);
+    }
+  }
+
+  /*
+   * The disc grows until it fills the screen. The pinned part has the height of the small screen (svh), so it does not
+   * jump when a phone hides its address bar. The layers reach further down (lvh), so no gap opens below them then.
+   */
+  .pour {
+    height: 240svh;
+    position: relative;
+    overflow: clip;
+  }
+  .pour .pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+  .pour .lay {
+    position: absolute;
+    inset: 0 0 calc(100svh - 100lvh);
+    padding-bottom: calc(100lvh - 100svh);
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+  }
+  /* The layer itself keeps the page colour, for the same reason as #menu. */
+  .pour .in::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--a9);
+  }
+  .pour .in {
+    color: var(--on);
+    clip-path: circle(var(--r, 14vmin) at 50% 50svh);
+  }
+  .pour .big {
+    font-size: min(max(2.375rem, 7.4vw), 12vw, 15svh, 7.25rem);
+    width: min(1240px, 100% - 2 * var(--gutter));
+    text-align: center;
+    line-height: 1;
+  }
+
+  /* service picker */
+  .picker li {
+    border-top: 2px solid var(--a7);
+  }
+  .picker li:last-child {
+    border-bottom: 2px solid var(--a7);
+  }
+  .picker button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+    padding: 20px 0;
+    min-height: 72px;
+    font-family: var(--disp);
+    font-size: min(max(1.4375rem, 2.7vw), 9vw, 2.375rem);
+    font-weight: 700;
+    line-height: 1.1;
+    font-stretch: 76%;
+    letter-spacing: -0.01em;
+    transition: font-stretch 0.3s var(--out);
+  }
+  .picker button[aria-expanded="true"] {
+    font-stretch: 118%;
+    color: var(--a11);
+  }
+  .picker button i {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 3px var(--a9);
+    transition: box-shadow 0.3s var(--out);
+  }
+  .picker button[aria-expanded="true"] i {
+    box-shadow: inset 0 0 0 11px var(--a9);
+  }
+  .picker .more {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+  .picker .more > div {
+    overflow: hidden;
+  }
+  /* Without JavaScript nothing can open a panel, so every panel stays open. */
+  @media (scripting: enabled) {
+    .picker .more {
+      grid-template-rows: 0fr;
+      visibility: hidden;
+      transition:
+        grid-template-rows 0.32s var(--out),
+        visibility 0.32s;
+    }
+    .picker .open .more {
+      grid-template-rows: 1fr;
+      visibility: visible;
+    }
+  }
+  .lensbox {
+    position: sticky;
+    top: 112px;
+    aspect-ratio: 1;
+    width: 100%;
+    max-width: 520px;
+    justify-self: end;
+    border-radius: 50%;
+    overflow: clip;
+    background: var(--a4);
+  }
+  .lensbox > div {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+  .lensbox > .was,
+  .lensbox > .on {
+    clip-path: circle(72% at 50% 50%);
+    visibility: visible;
+  }
+  .lensbox > .on {
+    z-index: 2;
+  }
+  .lensbox > .was ~ .on,
+  .lensbox > .on:has(~ .was) {
+    animation: iris 0.55s var(--io);
+  }
+  @keyframes iris {
+    from {
+      clip-path: circle(0 at 50% 50%);
+    }
+  }
+
+  /* projects */
+  .reel {
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-top: 40px;
+    padding-block: 8px;
+    padding-inline: max(var(--gutter), calc((100vw - 1240px) / 2));
+    scroll-padding-inline: max(var(--gutter), calc((100vw - 1240px) / 2));
+  }
+  .reel:focus-visible {
+    outline-offset: -4px;
+  }
+  /* The position in a row of cards, between its two buttons. */
+  .spots {
+    display: flex;
+    gap: 6px;
+  }
+  .spots i {
+    width: 18px;
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--ink) 24%, transparent);
+    transition: background 0.2s;
+  }
+  .spots .on {
+    background: var(--ink);
+  }
+  .reel article {
+    /* Keeps the text for screen readers inside, so it does not widen the page. */
+    position: relative;
+    flex: 0 0 min(82vw, 760px);
+    scroll-snap-align: start;
+  }
+  /* The three packages: a reel on small windows, a plain row on big ones. */
+  .reel.trio {
+    margin-top: 64px;
+  }
+  .reel.trio article {
+    flex-basis: min(82vw, 400px);
+  }
+  #products article h3 {
+    font-size: min(2.25rem, 12vw);
+  }
+  #products .trio h3 {
+    font-size: 1.375rem;
+  }
+  @media (width >= 58.8125rem) {
+    .reel.trio {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(28px, 3.4vw, 48px);
+      width: min(1240px, 100% - 2 * var(--gutter));
+      margin: clamp(56px, 6vw, 88px) auto 0;
+      padding: 0;
+      overflow: visible;
+    }
+  }
+  .scene {
+    border-radius: 28px;
+    overflow: hidden;
+    aspect-ratio: 16/10;
+  }
+  .scene svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* packages */
+  .bars i {
+    grid-column: 1/-1;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--a5);
+    overflow: hidden;
+  }
+  .bars i::after {
+    content: "";
+    display: block;
+    height: 100%;
+    width: var(--w);
+    border-radius: 7px;
+    background: var(--a9);
+  }
+
+  /* the arrow of a link to another site */
+  .away {
+    display: inline-block;
+    flex: none;
+    width: 0.62em;
+    height: 0.62em;
+    margin-left: 0.32em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .btn .away {
+    margin-left: -0.2em;
+  }
+
+  /* the numbers of a project or product */
+  .facts {
+    /* Less than the space at the side of the page and between two cards. */
+    --gap: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0.75rem 0 0 calc(var(--gap) * -1);
+    color: var(--mut);
+    font-size: 0.9375rem;
+    /* Each number has a dot before it. At the start of a line, the dot is outside of this window. */
+    clip-path: inset(0 0 0 var(--gap));
+  }
+  .facts li {
+    position: relative;
+    padding-left: var(--gap);
+  }
+  .facts b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .facts li::before {
+    content: "\b7";
+    content: "\b7" / "";
+    position: absolute;
+    left: calc(var(--gap) / 2);
+    translate: -50%;
+  }
+
+  /* A number that counts up, see components/count.tsx. */
+  .count {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .bars .count {
+    text-align: right;
+  }
+  .count > :last-child {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+  }
+  [data-count="runs"] > :last-child {
+    visibility: visible;
+  }
+  /* The stroke stays where it is, and both sides grow away from it. */
+  .count .pair {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .pair::after {
+    content: "\a0/\a0";
+    order: 1;
+  }
+  .pair > :first-child {
+    text-align: right;
+  }
+  .pair > :last-child {
+    order: 2;
+  }
+  @media screen and (scripting: enabled) {
+    [data-motion="on"] :is([data-count="waits"], [data-count="runs"]) > :first-child {
+      opacity: 0;
+    }
+    [data-motion="on"] .bars i::after {
+      transform: translateX(calc((var(--grown, 0) - 1) * 100%));
+    }
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--deepink);
+  }
+  .talk :focus-visible {
+    outline-color: var(--on);
+  }
+  .talk .card :focus-visible,
+  .card:focus-visible {
+    outline-color: var(--ink);
+  }
+
+  /* form */
+  .card {
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 32px;
+    padding: clamp(24px, 3.4vw, 44px);
+  }
+  .field label,
+  legend {
+    display: block;
+    font-weight: 650;
+    margin-bottom: 8px;
+  }
+  .field input,
+  .field textarea {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 2px solid var(--n9);
+    border-radius: 14px;
+    background: var(--bg);
+    font-size: 1.0625rem;
+  }
+  .field textarea {
+    min-height: 128px;
+    resize: vertical;
+  }
+  .field [aria-invalid="true"] {
+    border-color: var(--crit);
+  }
+  .err {
+    color: var(--crit);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    margin-top: 6px;
+  }
+  .err:not(:empty)::before {
+    content: "! ";
+    font-weight: 800;
+  }
+  .chips label {
+    position: relative;
+  }
+  .chips input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .chips span {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    border: 2px solid var(--n9);
+    font-weight: 550;
+    font-size: 0.9375rem;
+  }
+  .chips input:checked + span {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+  .chips input:focus-visible + span {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  /* footer word */
+  .word {
+    display: flex;
+    justify-content: center;
+    font-family: var(--disp);
+    font-weight: 850;
+    font-size: min(25.5vw, 430px);
+    line-height: 0.86;
+    letter-spacing: -0.04em;
+    height: 0.8em;
+    margin-top: 64px;
+    user-select: none;
+    white-space: nowrap;
+    color: var(--deepbig);
+  }
+  .word span {
+    font-stretch: var(--s, 88%);
+  }
+
+  /* The loops of the drawings. components/live.tsx marks a drawing that is on the screen, and only that one runs. */
+  @media (scripting: enabled) {
+    [data-moves]:not([data-live]) *,
+    .lensbox > div:not(.on, .was) * {
+      animation-play-state: paused !important;
+    }
+    .pulse {
+      animation: swell 1.6s ease-in-out infinite alternate;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .packet {
+      animation: packet 3.2s linear infinite;
+    }
+    .packet.other {
+      animation-delay: -1.6s;
+    }
+    .wave {
+      animation: drift 5s linear infinite;
+      --wave: -100px;
+    }
+    .wave.back {
+      animation: drift 8s linear infinite reverse;
+      --wave: -130px;
+    }
+    .bubble {
+      animation: siphon 8s linear calc(var(--at) * -8s) infinite;
+    }
+    .rises {
+      animation: rises 10s infinite;
+    }
+    .stars.near {
+      animation: drift 10s linear infinite;
+      --wave: -280px;
+    }
+    .stars.far {
+      animation: drift 10s linear infinite;
+      --wave: -140px;
+    }
+    .glow {
+      animation: glow 2.5s ease-in-out infinite alternate;
+    }
+    .arc {
+      transform-origin: 280px 152px;
+    }
+    .arc.first {
+      animation: first-half 10s linear infinite;
+    }
+    .arc.second {
+      animation: second-half 10s linear infinite;
+    }
+    .arc.head {
+      animation: head 10s linear infinite;
+    }
+    .left-over {
+      animation: left-over 10s linear calc(var(--at) * 2.2s - 10s) infinite;
+    }
+    .left-over:first-child {
+      animation-name: two-hours;
+    }
+    /* Each card is a quarter of the loop behind the one before. */
+    .card-slide {
+      animation: card-slide 9s cubic-bezier(0.5, 0, 0.2, 1) calc(var(--at) * 2.25s - 9s) infinite;
+    }
+    .dot-on {
+      animation: dot-on 9s calc(var(--at) * 2.25s - 9s) infinite;
+    }
+    /* The loops start with the finished picture, not with an empty one. */
+    .branch.one {
+      animation: branch-one 10s ease-out -7s infinite;
+    }
+    .branch.two {
+      animation: branch-two 10s ease-out -7s infinite;
+    }
+    .two .streams {
+      animation: streams 10s ease-out calc(var(--at) * 0.3s - 3s) infinite;
+    }
+    .plug {
+      animation: plug 10s ease-in-out -7.6s infinite;
+    }
+    .checked.c1 {
+      animation: checked-1 10s ease-out -7.6s infinite;
+    }
+    .checked.c2 {
+      animation: checked-2 10s ease-out -7.6s infinite;
+    }
+    .checked.c3 {
+      animation: checked-3 10s ease-out -7.6s infinite;
+    }
+    .ticked {
+      animation: ticked 8s ease-out calc(var(--at) * 0.6s - 3.2s) infinite;
+    }
+    .struck {
+      animation: struck 8s ease-out calc(var(--at) * 0.6s - 3.2s) infinite;
+    }
+    .week {
+      animation: week 8s ease-in-out calc(var(--at) * 0.14s - 8s) infinite;
+    }
+    /* components/live.tsx sets --wait, so dishes that appear together fill one after the other. */
+    .fills {
+      animation: fills 1.8s cubic-bezier(0.3, 0, 0.2, 1) var(--wait, 0s) backwards;
+    }
+    .calms {
+      animation: calms 3.2s ease-out var(--wait, 0s) backwards;
+    }
+  }
+  /* The places of the cards at the start of the loop, and the picture without animations. */
+  .card-slide {
+    transform: translate(280px, 142px);
+  }
+  .card-slide:nth-of-type(1) {
+    transform: translate(467px, 142px) scale(0.74);
+  }
+  .card-slide:nth-of-type(2) {
+    opacity: 0;
+  }
+  .card-slide:nth-of-type(3) {
+    transform: translate(93px, 142px) scale(0.74);
+  }
+  g:not(:last-child) > .dot-on {
+    opacity: 0;
+  }
+  .branch.one {
+    opacity: 0.55;
+  }
+  .streams,
+  .struck {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+  }
+  .checked,
+  .ticked {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .plug {
+    transform: translate(70px, 232px);
+  }
+  /* Lines of text in a drawing, as one path. */
+  .rows {
+    stroke-linecap: round;
+  }
+  /* The days of the contribution grid. The round line around a square of 13 makes a round square of 25. */
+  .week {
+    stroke-width: 12;
+    stroke-linejoin: round;
+  }
+  .d0 {
+    fill: var(--n4);
+    stroke: var(--n4);
+  }
+  .d1 {
+    fill: var(--a5);
+    stroke: var(--a5);
+  }
+  .d2 {
+    fill: var(--a7);
+    stroke: var(--a7);
+  }
+  .d3 {
+    fill: var(--a8);
+    stroke: var(--a8);
+  }
+  .d4 {
+    fill: var(--a9);
+    stroke: var(--a9);
+  }
+  .glow {
+    opacity: 0.2;
+  }
+  .left-over:not(:first-child) {
+    opacity: 0;
+  }
+  .packet,
+  .bubble {
+    opacity: 0;
+  }
+  @keyframes drift {
+    to {
+      transform: translateX(var(--wave));
+    }
+  }
+  /* Not "pulse": Tailwind has keyframes with that name. */
+  @keyframes swell {
+    to {
+      transform: scale(1.07);
+    }
+  }
+  /* A turn around the middle of each corner, so a dot follows the round path with a transform only. */
+  @keyframes packet {
+    0% {
+      opacity: 1;
+      transform: translate(84px, 172px) rotate(0deg) translateY(-50px);
+    }
+    24.2% {
+      transform: translate(150px, 172px) rotate(0deg) translateY(-50px);
+    }
+    53% {
+      transform: translate(150px, 172px) rotate(90deg) translateY(-50px);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(150px, 300px) rotate(90deg) translateY(-50px);
+    }
+  }
+  @keyframes siphon {
+    0% {
+      opacity: 0;
+      transform: translate(200px, 200px) rotate(0deg) translateX(-40px);
+    }
+    4% {
+      opacity: 0.85;
+    }
+    21.7% {
+      transform: translate(200px, 74px) rotate(0deg) translateX(-40px);
+    }
+    32.6% {
+      transform: translate(200px, 74px) rotate(90deg) translateX(-40px);
+    }
+    62.2% {
+      transform: translate(372px, 74px) rotate(90deg) translateX(-40px);
+    }
+    73.1% {
+      transform: translate(372px, 74px) rotate(180deg) translateX(-40px);
+    }
+    93% {
+      opacity: 0.85;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(372px, 230px) rotate(180deg) translateX(-40px);
+    }
+  }
+  @keyframes rises {
+    0% {
+      transform: translateY(50px);
+      animation-timing-function: cubic-bezier(0.35, 0, 0.4, 1);
+    }
+    62% {
+      transform: none;
+    }
+    82% {
+      transform: none;
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: translateY(50px);
+    }
+  }
+  @keyframes card-slide {
+    0%,
+    15% {
+      opacity: 1;
+      transform: translate(467px, 142px) scale(0.74);
+    }
+    25%,
+    40% {
+      opacity: 1;
+      transform: translate(280px, 142px) scale(1);
+    }
+    50%,
+    65% {
+      opacity: 1;
+      transform: translate(93px, 142px) scale(0.74);
+    }
+    75% {
+      opacity: 0;
+      transform: translate(-70px, 142px) scale(0.6);
+    }
+    75.01%,
+    90% {
+      opacity: 0;
+      transform: translate(630px, 142px) scale(0.6);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(467px, 142px) scale(0.74);
+    }
+  }
+  @keyframes dot-on {
+    0%,
+    17% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    24%,
+    41% {
+      opacity: 1;
+      transform: none;
+    }
+    48%,
+    100% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+  /* The older answer stays, but the newer one is the branch that goes on. */
+  @keyframes branch-one {
+    0%,
+    40%,
+    96%,
+    100% {
+      opacity: 1;
+    }
+    46%,
+    90% {
+      opacity: 0.55;
+    }
+  }
+  @keyframes branch-two {
+    0%,
+    40% {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    46%,
+    90% {
+      opacity: 1;
+      transform: none;
+    }
+    96%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+  @keyframes streams {
+    0%,
+    8% {
+      transform: scaleX(0);
+    }
+    14%,
+    96.4% {
+      transform: none;
+    }
+    96.5%,
+    100% {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes plug {
+    0%,
+    3% {
+      transform: translate(0, 88px);
+    }
+    8%,
+    22% {
+      transform: translate(70px, 88px);
+    }
+    27% {
+      transform: translate(0, 88px);
+    }
+    33% {
+      transform: translate(0, 160px);
+    }
+    38%,
+    51% {
+      transform: translate(70px, 160px);
+    }
+    56% {
+      transform: translate(0, 160px);
+    }
+    62% {
+      transform: translate(0, 232px);
+    }
+    67%,
+    84% {
+      transform: translate(70px, 232px);
+    }
+    89% {
+      transform: translate(0, 232px);
+    }
+    99%,
+    100% {
+      transform: translate(0, 88px);
+    }
+  }
+  @keyframes checked-1 {
+    0%,
+    9% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    12%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    92%,
+    100% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @keyframes checked-2 {
+    0%,
+    39% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    42%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    92%,
+    100% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @keyframes checked-3 {
+    0%,
+    68% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    71%,
+    88% {
+      opacity: 1;
+      transform: none;
+    }
+    92%,
+    100% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @keyframes ticked {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    4%,
+    64% {
+      opacity: 1;
+      transform: none;
+    }
+    68%,
+    100% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @keyframes struck {
+    0%,
+    2% {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+    7%,
+    64% {
+      opacity: 1;
+      transform: none;
+    }
+    68% {
+      opacity: 0;
+      transform: none;
+    }
+    68.01%,
+    100% {
+      opacity: 0;
+      transform: scaleX(0);
+    }
+  }
+  @keyframes week {
+    0%,
+    14%,
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+    7% {
+      opacity: 0.45;
+      transform: translateY(-7px);
+    }
+  }
+  @keyframes glow {
+    to {
+      opacity: 0.34;
+    }
+  }
+  /* The halves overlap by a degree. They turn a bit further than half, so no edge stays in its window. */
+  @keyframes first-half {
+    44%,
+    94% {
+      transform: rotate(-183deg);
+      animation-timing-function: ease-out;
+    }
+  }
+  @keyframes second-half {
+    0%,
+    44% {
+      transform: rotate(0deg);
+    }
+    88% {
+      transform: rotate(-183deg);
+      animation-timing-function: ease-in;
+    }
+    94%,
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+  @keyframes head {
+    88% {
+      transform: rotate(-360deg);
+      animation-timing-function: ease-in;
+    }
+    94% {
+      transform: rotate(-180deg);
+      animation-timing-function: ease-out;
+    }
+  }
+  /* Each label waits until the one before has gone. */
+  @keyframes left-over {
+    0%,
+    0.5% {
+      opacity: 0;
+    }
+    2.5%,
+    20.5% {
+      opacity: 1;
+    }
+    22%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes two-hours {
+    0%,
+    20.5% {
+      opacity: 1;
+    }
+    22%,
+    91% {
+      opacity: 0;
+    }
+    94%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes fills {
+    from {
+      transform: translateY(var(--deep));
+    }
+  }
+  @keyframes calms {
+    from {
+      transform: scaleY(1.8);
+    }
+  }
+
+  @media (width < 58.8125rem) {
+    .stage {
+      --size: min(100vw, 640px);
+      margin: 20px 0 28px;
+    }
+    /* On its side, a small phone is lower than wide. The labels need at least 16.5rem. */
+    @media (orientation: landscape) and (height <= 31.25rem) {
+      .stage {
+        --size: max(16.5rem, min(100vw, 100svh - 1rem));
+      }
+    }
+    .lensbox {
+      position: relative;
+      top: 0;
+      order: -1;
+      justify-self: center;
+      max-width: 320px;
+    }
+  }
+
+  h1 {
+    transform-origin: 0 50%;
+    animation: wide 0.8s var(--out) both;
+  }
+  @keyframes wide {
+    from {
+      transform: scaleX(0.94);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    @keyframes rise {
+      from {
+        transform: translateY(28px);
+      }
+    }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+/* The radius of the lens while it opens, in percent of the drawing. */
+@property --open {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 48.5;
+}
+/* How far an outlined button is filled, from 0 to 1. */
+@property --filled {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* The menu is open. */
+[data-locked] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+/* lib/look.ts sets this from the switch "Animations" or from the system. */
+[data-motion="off"] {
+  scroll-behavior: auto;
+  & *,
+  & ::before,
+  & ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  & .logo .lens {
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (scripting: none) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* The disc cannot grow then, so the section is short and full. */
+.pour {
+  @variant still {
+    height: auto;
+    .pin {
+      position: static;
+      height: auto;
+      min-height: 70svh;
+      display: grid;
+    }
+    .lay {
+      position: static;
+      grid-area: 1/1;
+      padding-block: 48px;
+    }
+    /* Its colour lies below its text, so it must stay a layer of its own without the clip. */
+    .in {
+      clip-path: none;
+      position: relative;
+      isolation: isolate;
+    }
+  }
+}
+
+/* Phones: the drawings are small. Their main labels get bigger, and the others go away. */
+@media (width < 37.5625rem), (width < 58.8125rem) and (height <= 31.25rem) {
+  .t-head,
+  .stage .n1,
+  .stage .n2 {
+    font-size: 27px;
+  }
+  .t-small,
+  .t-tick {
+    display: none;
+  }
+  .t-new,
+  .t-item,
+  .t-price,
+  .t-buy,
+  .t-done,
+  .t-api {
+    font-size: 25.5px;
+  }
+  .t-new,
+  .t-buy,
+  .t-done,
+  .t-api {
+    translate: 0 4px;
+  }
+  .t-done {
+    text-anchor: middle;
+    translate: 38px 4px;
+  }
+  .t-price {
+    translate: 0 5px;
+  }
+  .t-flask {
+    font-size: 21px;
+  }
+  .starts {
+    width: 100%;
+    gap: 10px;
+  }
+  .hero .btn {
+    flex: auto;
+    min-height: 2.875rem;
+    padding-inline: 12px;
+  }
+}
+/* The smallest drawings have room for a few labels only. A tick shows that the order is placed. */
+@media (width < 22.5rem),
+  (width < 58.8125rem) and (height <= 31.25rem) and (orientation: landscape) {
+  .t-new,
+  .t-item,
+  .t-buy,
+  .t-done {
+    display: none;
+  }
+  .t-head,
+  .stage .n1,
+  .stage .n2,
+  .t-price,
+  .t-api {
+    font-size: 32px;
+  }
+  .stage .n1,
+  .stage .n2 {
+    translate: 14px 0;
+  }
+  .t-tick {
+    display: inline;
+    translate: 55px 0;
+  }
+}
+@media (width < 25.0625rem) {
+  .cap {
+    font-size: 1rem;
+  }
+}
+
+/* Low screens: the header scrolls away. */
+@media (width < 58.8125rem) and (height <= 31.25rem) {
+  html {
+    scroll-padding-top: 16px;
+  }
+  body {
+    padding-top: 0;
+  }
+  header {
+    position: relative;
+  }
+  /* With the open menu the bar stays, and the page keeps its place. */
+  [data-locked] header {
+    position: fixed;
+  }
+  [data-locked] body {
+    padding-top: var(--head);
+  }
+  .glass {
+    display: none;
+  }
+}
+/* A phone on its side: text and drawing next to each other. */
+@media (37.5rem <= width < 58.8125rem) and (height <= 31.25rem) and (orientation: landscape) {
+  .hero-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 0 var(--gutter) 24px;
+  }
+  .hero .wrap {
+    width: auto;
+    margin: 0;
+  }
+  .hero h1 {
+    font-size: 4.1vw;
+  }
+  .hero .say {
+    padding-top: 0;
+  }
+  .hero .say p {
+    margin-block: 14px 18px;
+    font-size: 1rem;
+  }
+  .stage {
+    --size: max(12rem, min(50vw - 2 * var(--gutter), 100svh - 6.9rem));
+    width: var(--size);
+    margin: 12px 0 0;
+  }
+}
+
+/* the pages about one service */
+@layer components {
+  .service h3 {
+    text-wrap: balance;
+  }
+  .trail {
+    display: flex;
+    flex-wrap: wrap;
+    padding-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+  .trail li {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .trail li + li::before {
+    content: "/";
+    content: "/" / "";
+    padding-inline: 0.5rem;
+  }
+  .trail a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    /* Wide enough for a finger, without a gap after a short word. */
+    padding-inline: 0.25rem;
+    margin-inline: -0.25rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .trail span {
+    font-weight: 650;
+  }
+  .service-hero {
+    overflow: clip;
+    padding-bottom: clamp(56px, 7vw, 104px);
+  }
+  .service-hero .parts {
+    display: grid;
+    align-items: center;
+    gap: clamp(40px, 5vw, 80px);
+    padding-top: clamp(16px, 2.5vw, 40px);
+  }
+  .service-hero h1 {
+    font-size: min(9vw, 3.5rem);
+  }
+  .picture {
+    position: relative;
+    width: min(100%, 340px);
+    margin-inline: auto;
+    overflow: clip;
+  }
+  .picture svg {
+    display: block;
+    width: 100%;
+  }
+  .disc .picture,
+  .left .picture {
+    border: 6px solid var(--ink);
+    border-radius: 50%;
+  }
+  /* The hill of this drawing goes on to both sides of the window, with the same slope. */
+  .service-hero.path {
+    padding-bottom: 0;
+  }
+  .path .parts > :first-child {
+    position: relative;
+    z-index: 1;
+  }
+  .path .picture {
+    align-self: end;
+    overflow: visible;
+  }
+  .path .picture::before {
+    content: "";
+    position: absolute;
+    left: -77.77%;
+    bottom: 0;
+    width: 477.77%;
+    aspect-ratio: 400/90;
+    background: var(--a5);
+    clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  }
+  .path .picture svg {
+    position: relative;
+  }
+  /* The section draws the ground and the hill. Twice, they would show a thin line at the edge. */
+  .path .picture svg > :is(rect, rect + path) {
+    display: none;
+  }
+  /* The drawing of a browser goes on past the edge of the window, as in the drawing itself. */
+  .window .picture {
+    width: calc(100% + var(--gutter));
+    aspect-ratio: 5/4;
+    margin-inline: 0 calc(var(--gutter) * -1);
+    border-radius: 28px 0 0 28px;
+  }
+  .window .picture svg {
+    margin-top: -14%;
+  }
+  @media (width >= 58.8125rem) {
+    .service-hero .parts {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    }
+    .service-hero.left .parts {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    }
+    .left .picture {
+      order: -1;
+    }
+    .service-hero h1 {
+      font-size: min(4vw, 3.75rem);
+    }
+    .picture {
+      width: 100%;
+    }
+    .window .picture {
+      --past: max(var(--gutter), (100vw - 1240px) / 2);
+      width: calc(100% + var(--past));
+      margin-right: calc(var(--past) * -1);
+      max-height: 34rem;
+    }
+  }
+
+  /* a list with a tick or a stroke before each line */
+  .marks {
+    display: grid;
+    row-gap: 1.125rem;
+  }
+  .marks li {
+    position: relative;
+    max-width: 60ch;
+    padding-left: 2.375rem;
+  }
+  .marks li::before,
+  .marks li::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(0.5lh - 0.75rem);
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--a9);
+  }
+  .marks li::after {
+    border-radius: 0;
+    background: var(--on);
+    clip-path: polygon(27% 51%, 34% 44%, 44% 54%, 66% 32%, 73% 39%, 44% 68%);
+  }
+  .marks.no li::before {
+    background: none;
+    box-shadow: inset 0 0 0 3px var(--a9);
+  }
+  .marks.no li::after {
+    background: var(--a9);
+    clip-path: polygon(28% 44%, 72% 44%, 72% 56%, 28% 56%);
+  }
+
+  /* On a phone, each dish stands next to its text. */
+  .dish {
+    display: grid;
+    grid-template-columns: min(5.5rem, 22vw) minmax(0, 1fr);
+    gap: min(1.25rem, 5vw);
+    align-content: start;
+  }
+  @media (width >= 37.5625rem) {
+    .dish {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+    .dish > svg {
+      width: min(100%, 230px);
+    }
+  }
+
+  /* our own work, with its drawings */
+  .frame {
+    border-radius: 28px;
+    overflow: hidden;
+    aspect-ratio: 7/4;
+    margin-bottom: 1.375rem;
+  }
+  .frame svg {
+    display: block;
+    width: 100%;
+    border-radius: 0;
+  }
+  /* The first work is big, with its text next to it. */
+  @media (width >= 58.8125rem) {
+    .works > .lead {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+      align-items: center;
+      gap: clamp(28px, 4vw, 56px);
+      h3 {
+        font-size: 2rem;
+      }
+      .frame {
+        margin: 0;
+      }
+    }
+  }
+
+  /* links to the other services */
+  .other {
+    display: flex;
+    align-items: center;
+    gap: min(1.25rem, 5vw);
+    padding-block: 0.375rem;
+    font-family: var(--disp);
+    font-weight: 700;
+    font-size: min(1.375rem, 8.5vw);
+    line-height: 1.2;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  .other .round {
+    flex: none;
+    width: min(6rem, 25vw);
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    overflow: clip;
+  }
+  .other svg {
+    display: block;
+  }
+
+  /* questions: like the list of services, and each one opens by itself */
+  .asked details {
+    border-top: 2px solid var(--a7);
+  }
+  .asked details:last-child {
+    border-bottom: 2px solid var(--a7);
+  }
+  .asked summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    min-height: 72px;
+    padding-block: 1.125rem;
+    list-style: none;
+  }
+  .asked summary::-webkit-details-marker {
+    display: none;
+  }
+  .asked summary i {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 3px var(--a9);
+    transition: box-shadow 0.3s var(--out);
+  }
+  .asked [open] summary i {
+    box-shadow: inset 0 0 0 11px var(--a9);
+  }
+  .asked [open] h3 {
+    color: var(--a11);
+  }
+}
+
+/* These controls need JavaScript. */
+@media (scripting: none) {
+  .look,
+  .look-button,
+  .arrows {
+    display: none;
+  }
+}

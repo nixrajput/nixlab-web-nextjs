@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Dependencies, builds and test output
+node_modules/
+.next/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
