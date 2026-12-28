@@ -338,7 +338,7 @@ export default async function Service(props: Props) {
         <Others page={page} />
       </section>
       <section className="talk band bg-a9 text-on relative overflow-clip">
-        <Disc className="text-a10 absolute right-[-3vw] bottom-[-14vw] aspect-square h-auto w-[min(46vw,640px)]" />
+        <Disc className="text-a10 absolute right-[max(-3vw,-42px)] bottom-[-14vw] aspect-square h-auto w-[min(46vw,640px)]" />
         <div className="wrap relative">
           <h2 className="max-w-200">{page.ask.title}</h2>
           <p className="mt-6 max-w-[50ch] text-[1.1875rem]">{page.ask.text}</p>

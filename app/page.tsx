@@ -319,7 +319,7 @@ export default async function Home() {
       </section>
 
       <section className="talk band bg-a9 text-on relative overflow-clip" id="contact">
-        <Disc className="text-a10 absolute bottom-[-12vw] left-[-3vw] aspect-square h-auto w-[min(46vw,640px)]" />
+        <Disc className="text-a10 absolute bottom-[-12vw] left-[max(-3vw,-42px)] aspect-square h-auto w-[min(46vw,640px)]" />
         <div className="wrap relative grid gap-[clamp(40px,7vw,112px)] lg:grid-cols-2">
           <div>
             <h2>{titles.contact}</h2>
