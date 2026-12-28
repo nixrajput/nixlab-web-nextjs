@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, test as base, type Page } from "@playwright/test";
-import { jumpTo, lens, outside, test } from "./helpers";
+import { jumpTo, lens, outside, started, swipe, test } from "./helpers";
 import { servicePages } from "../lib/service-pages";
 import { mailbox, needs, privacy, projects, services, stage as stageText } from "../lib/content";
 
@@ -96,18 +96,13 @@ for (const [name, width, height] of [
 
     test("a swipe over the stage and over the projects scrolls the page", async ({ page }) => {
       await page.goto("/");
-      const client = await page.context().newCDPSession(page);
       for (const selector of [".stage", "#work .reel", ".trio"]) {
         await page.locator(selector).evaluate((element) => {
           element.scrollIntoView({ block: "center", behavior: "instant" });
         });
         const before = await page.evaluate(() => scrollY);
-        await client.send("Input.synthesizeScrollGesture", {
-          x: width / 2,
-          y: height / 2,
-          yDistance: -150,
-          gestureSourceType: "touch",
-        });
+        const box = (await page.locator(selector).boundingBox())!;
+        await swipe(page, box.x + box.width / 2, box.y + box.height / 2, 0, -150);
         await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 80);
       }
     });
@@ -170,6 +165,7 @@ for (const [width, height] of [
   test(`the disc grows until it fills a screen of ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
+    await started(page);
     const radii: number[] = [];
     for (const part of [0, 0.35, 0.6, 0.95]) {
       radii.push(

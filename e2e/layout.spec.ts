@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { outside, jumpTo, overlaps, stage, test } from "./helpers";
+import { outside, jumpTo, overlaps, stage, swipe, test } from "./helpers";
 import { stage as stageText } from "../lib/content";
 import { servicePages } from "../lib/service-pages";
 
@@ -436,13 +436,7 @@ for (const [row, item, count] of [
       await expectAt(1);
       await reel.evaluate((reel) => reel.scrollIntoView({ block: "center", behavior: "instant" }));
       const box = (await reel.boundingBox())!;
-      const client = await page.context().newCDPSession(page);
-      await client.send("Input.synthesizeScrollGesture", {
-        x: 300,
-        y: Math.max(120, box.y + 80),
-        xDistance: -230,
-        gestureSourceType: "touch",
-      });
+      await swipe(page, 300, Math.max(120, box.y + 80), -230, 0);
       await expectAt(2);
     });
   });
