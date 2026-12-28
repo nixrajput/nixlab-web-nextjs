@@ -35,6 +35,44 @@ export const jumpTo = (page: Page, selector: string, offset = 0) =>
       scrollTo({ top, behavior: "instant" });
     }, offset);
 
+/** Waits until React runs the page. The load event can come before that. Only for the home page. */
+export const started = (page: Page) =>
+  expect(page.locator(".pour")).toHaveAttribute("style", /--r/);
+
+/** Waits until nothing has scrolled for 350 ms. The site allows a gap of 300 ms in a scroll, see `REST` in lib/spy.ts. */
+export const atRest = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let timer = setTimeout(done, 350);
+        const again = () => {
+          clearTimeout(timer);
+          timer = setTimeout(done, 350);
+        };
+        addEventListener("scroll", again, { passive: true, capture: true });
+      }),
+  );
+
+/**
+ * Moves a finger, which rests before it lifts, so the page does not fly on.
+ * `Input.synthesizeScrollGesture` is shorter, but on Linux its touch scrolls nothing.
+ */
+export const swipe = async (page: Page, x: number, y: number, byX: number, byY: number) => {
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove", part: number) =>
+    client.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: [{ x: x + byX * part, y: y + byY * part }],
+    });
+  await touch("touchStart", 0);
+  for (let i = 1; i <= 14; i++) {
+    await page.waitForTimeout(i > 10 ? 50 : 16);
+    await touch("touchMove", Math.min(i / 10, 1));
+  }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await atRest(page);
+};
+
 /** The number of running animations inside the elements that fit the selector. */
 export const running = (page: Page, selector: string) =>
   page.evaluate(
