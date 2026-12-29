@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
-import { holdScripts, jumpTo, lens, running, started, test } from "./helpers";
+import { holdHydration, holdScripts, jumpTo, lens, running, started, test } from "./helpers";
 import { pageColors } from "../lib/look";
 
 const light = "rgb(250, 252, 250)";
@@ -111,6 +111,32 @@ test("before React runs, the controls show the choice, so another one can be mad
     await expect(page.locator("html")).toHaveAttribute("data-motion", "on");
   }
 });
+
+for (const [name, role, attribute, value] of [
+  ["Dark", "radio", "data-theme", "dark"],
+  ["Animations", "switch", "data-motion", "off"],
+] as const) {
+  test(`"${name}", used while React starts, takes effect and stays`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    const release = await holdHydration(page, "/");
+    const control = page.locator("#look").getByRole(role, { name });
+    const html = page.locator("html");
+    await page.getByRole("button", { name: "Theme and animations" }).click();
+    await control.click();
+    await expect(html).toHaveAttribute(attribute, value);
+
+    release();
+    await started(page);
+    for (const reload of [false, true]) {
+      if (reload) {
+        await page.reload();
+        await openLook(page);
+      }
+      await expect(control).toBeChecked({ checked: role === "radio" });
+      await expect(html).toHaveAttribute(attribute, value);
+    }
+  });
+}
 
 test("System follows the system live", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });

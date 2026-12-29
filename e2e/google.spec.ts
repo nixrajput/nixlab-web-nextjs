@@ -1,6 +1,6 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { googleId } from "../lib/config";
-import { holdScripts, started, test as base } from "./helpers";
+import { holdHydration, holdScripts, started, test as base } from "./helpers";
 
 // check.sh runs this file against two builds: the usual one, and one of the live site with an id.
 const id = googleId();
@@ -199,20 +199,33 @@ test.describe("on the live site", () => {
     await expect.poll(() => names(context)).toEqual([]);
   });
 
-  test("switched off before React runs, it stays off", async ({ page, asked }) => {
-    const release = await holdScripts(page);
-    await page.goto("/privacy", { waitUntil: "commit" });
-    await toggle(page).click();
-    await expect(page.locator("html")).toHaveAttribute("data-google", "off");
-    release();
-    for (const reload of [false, true]) {
-      if (reload) await page.reload();
-      await started(page);
-      await expect(toggle(page)).not.toBeChecked();
-      await settle(page);
-    }
-    expect(asked).toEqual([]);
-  });
+  for (const [when, hold] of [
+    [
+      "before the scripts arrive",
+      async (page: Page) => {
+        const release = await holdScripts(page);
+        await page.goto("/privacy", { waitUntil: "commit" });
+        return release;
+      },
+    ],
+    ["while React starts", (page: Page) => holdHydration(page, "/privacy")],
+  ] as const) {
+    test(`switched off ${when}, it stays off and never loads`, async ({ page, asked }) => {
+      const release = await hold(page);
+      await toggle(page).click();
+      await expect(page.locator("html")).toHaveAttribute("data-google", "off");
+      release();
+      for (const reload of [false, true]) {
+        if (reload) await page.reload();
+        await started(page);
+        await expect(toggle(page)).not.toBeChecked();
+        await settle(page);
+        expect(asked.filter((url) => url.includes("googletagmanager.com"))).toEqual([]);
+        expect(await page.evaluate(() => localStorage.getItem("google"))).toBe("off");
+      }
+      expect(asked).toEqual([]);
+    });
+  }
 
   /** Holds the load event back until the returned function runs. */
   const holdLoad = async (page: Page) => {
