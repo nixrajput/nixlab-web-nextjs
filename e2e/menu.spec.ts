@@ -9,6 +9,7 @@ const menu = (page: Page) => page.locator("#menu");
 const button = (page: Page) => page.locator("button.menu-button");
 const link = (page: Page, name: string) => page.locator(".menu-links > a", { hasText: name });
 const open = async (page: Page) => {
+  await started(page);
   await page.getByRole("button", { name: "Menu" }).tap();
   await expect(menu(page)).toBeVisible();
   // The disc, the words and the pill.
@@ -225,6 +226,7 @@ test("the Back button closes the menu and stays on the page", async ({ page }) =
 
 test("a tap next to the growing disc does not reach the page", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   await page.evaluate(() => {
     document.querySelector<HTMLElement>("button.menu-button")!.click();
   });
@@ -237,6 +239,7 @@ test("a tap next to the growing disc does not reach the page", async ({ page }) 
 
 test("opening the menu does not style the whole page at once", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   await page.waitForTimeout(800);
   const client = await page.context().newCDPSession(page);
   const events: { name: string; args?: { elementCount?: number } }[] = [];

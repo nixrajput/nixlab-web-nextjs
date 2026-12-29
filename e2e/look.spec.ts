@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
-import { lens, running, jumpTo, test } from "./helpers";
+import { jumpTo, lens, running, started, test } from "./helpers";
 import { pageColors } from "../lib/look";
 
 const light = "rgb(250, 252, 250)";
@@ -13,6 +13,7 @@ const barColor = (page: Page) =>
       )?.content,
   );
 const openLook = async (page: Page) => {
+  await started(page);
   await page.getByRole("button", { name: "Theme and animations" }).click();
   await expect(page.locator("#look")).toBeVisible();
 };
@@ -152,7 +153,10 @@ test("Animations off stops everything, on this page and after a reload", async (
   expect(Math.abs((await top()) - before)).toBeLessThan(2);
 
   for (const reload of [false, true]) {
-    if (reload) await page.reload();
+    if (reload) {
+      await page.reload();
+      await started(page);
+    }
     for (const place of ["#main", "dl", "#services", "#products", ".bars", "#process", "#about"]) {
       await jumpTo(page, place, 90);
       await page.waitForTimeout(150);
@@ -287,6 +291,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 700, height: 900 });
     await page.goto("/");
+    await started(page);
     await page.locator("header .menu-button").first().click();
     const button = page.locator(".menu-end .btn");
     await button.hover();

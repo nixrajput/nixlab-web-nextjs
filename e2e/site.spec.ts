@@ -96,6 +96,7 @@ for (const [name, width, height] of [
 
     test("a swipe over the stage and over the projects scrolls the page", async ({ page }) => {
       await page.goto("/");
+      await started(page);
       for (const selector of [".stage", "#work .reel", ".trio"]) {
         await page.locator(selector).evaluate((element) => {
           element.scrollIntoView({ block: "center", behavior: "instant" });
@@ -188,6 +189,7 @@ for (const [width, height] of [
 
 test("service picker opens one service and hides the others", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   const button = (name: string) => page.getByRole("button", { name });
   await expect(button("Mobile apps")).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText(services[2].text)).toBeHidden();
@@ -206,6 +208,7 @@ test("service picker opens one service and hides the others", async ({ page }) =
 
 test("projects move with the buttons and the arrow keys", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   await page.getByRole("button", { name: "Next project" }).click();
   await expect.poll(() => reelLeft(page)).toBeGreaterThan(700);
   await page.getByRole("button", { name: "Previous project" }).click();
@@ -219,6 +222,7 @@ test("projects move with the buttons and the arrow keys", async ({ page }) => {
 
 test("fast clicks count each", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   // Firefox moves only what is on the screen.
   await jumpTo(page, "#work .reel", 300);
   /** Three clicks, 60 ms apart. Returns the card at the left side when the row rests. */
@@ -256,6 +260,7 @@ test.describe("contact form", () => {
 
   test("shows each error, moves the focus and keeps the text", async ({ page }) => {
     await page.goto("/");
+    await started(page);
     await page.getByRole("radio", { name: "A team" }).check();
     await page.getByLabel("Email").fill("visitor");
     await send(page);
@@ -276,6 +281,7 @@ test.describe("contact form", () => {
   // The server of the tests refuses every mail, see e2e/no-mail.mjs.
   test("a double click sends one message", async ({ page }) => {
     await page.goto("/");
+    await started(page);
     let posts = 0;
     await page.route("/", async (route) => {
       if (route.request().method() === "POST") {
@@ -296,6 +302,7 @@ test.describe("contact form", () => {
   // The filled trap makes the server stop before it sends a mail.
   test("reports success, then offers the form again", async ({ page }) => {
     await page.goto("/");
+    await started(page);
     await page.locator("#contact-trap").evaluate((input: HTMLInputElement) => (input.value = "x"));
     await send(page);
     await expect(page.getByRole("heading", { name: "Message sent" })).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { outside, jumpTo, overlaps, stage, swipe, test } from "./helpers";
+import { outside, jumpTo, overlaps, stage, started, swipe, test } from "./helpers";
 import { stage as stageText } from "../lib/content";
 import { servicePages } from "../lib/service-pages";
 
@@ -391,6 +391,7 @@ for (const [row, item, count] of [
 
     test("have buttons below them, and show the position", async ({ page }) => {
       await page.goto("/");
+      await started(page);
       const next = page.getByRole("button", { name: `Next ${item}` });
       const previous = page.getByRole("button", { name: `Previous ${item}` });
       const reel = page.locator(`${row} .reel`);
@@ -460,6 +461,7 @@ test("on a big window the projects keep their buttons at the top, and the packag
 
 test("a card comes into view when a link in it gets the focus", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   for (const [reel, width] of [
     ["#work .reel", 1440],
     [".trio", 390],
@@ -490,6 +492,7 @@ test("the page of the server stays small", async ({ request }) => {
 
 test("the project buttons are off at the ends and keep the focus", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   const next = page.getByRole("button", { name: "Next project" });
   const previous = page.getByRole("button", { name: "Previous project" });
   await expect(previous).toHaveAttribute("aria-disabled", "true");
