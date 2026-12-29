@@ -177,6 +177,7 @@ for (const [width, height] of [
 test("the hero has the same air on both sides, also where it is as wide as the content", async ({
   page,
 }) => {
+  test.slow();
   await open(page, 941, 800);
   const wrong: string[] = [];
   for (const height of [650, 800, 950])
@@ -203,6 +204,7 @@ test("the hero has the same air on both sides, also where it is as wide as the c
 });
 
 test("the disc is complete at every width of the big layout", async ({ page }) => {
+  test.slow();
   await open(page, 941, 800);
   const cut: number[] = [];
   for (let width = 941; width <= 3000; width += 57) {

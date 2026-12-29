@@ -28,6 +28,7 @@ export function GoogleSwitch() {
           type="checkbox"
           role="switch"
           className="disabled:cursor-default"
+          data-choice="google"
           checked={state !== "off" && !blocked}
           disabled={blocked}
           aria-describedby={blocked ? hint : undefined}

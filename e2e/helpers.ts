@@ -42,6 +42,17 @@ export const jumpTo = (page: Page, selector: string, offset = 0) =>
 export const started = (page: Page) =>
   expect(page.locator(".nav .pill")).toHaveAttribute("style", /clip-path/);
 
+/** Holds the scripts of the page back until the returned function runs. Until then, only the script in the head runs. */
+export const holdScripts = async (page: Page) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+};
+
 /** Waits until nothing has scrolled for 350 ms. The site allows a gap of 300 ms in a scroll, see `REST` in lib/spy.ts. */
 export const atRest = (page: Page) =>
   page.evaluate(

@@ -60,6 +60,7 @@ Last updated: 2026-12-28
 - **Safari on a phone colours its own bars with the background of a fixed or sticky box at the edge of the window.** It keeps that colour after the box has gone. So `#menu` and the layers of `.pour` have the page colour, and `::before` has the fuchsine (`app/globals.css`, `e2e/menu.spec.ts`).
 - **Making the page inert styles all of it again, which costs several frames on a phone.** `components/menu.tsx` waits until nothing moves. `e2e/menu.spec.ts` fails if the browser styles the whole page while the menu opens.
 - **The script in `lib/look.ts` runs as text in the head.** `keepLook` must not use an import or a constant from outside. It gets its values as an argument.
+- **A visitor can use a switch before React runs.** Give such an input `data-choice`, so the script in `lib/look.ts` hears it and shows the saved choice in it. With `onChange` alone, the choice is lost.
 - **A browser cannot read a CSS variable in `theme-color`.** The page background is therefore in two places: `pageColors` in `lib/look.ts` and `--n1` in `app/globals.css`. Change both.
 - **The width where the phone menu ends (`58.8125rem`) is in `components/menu.tsx`, many times in `app/globals.css`, and as a number in `e2e/layout.spec.ts`.** Change all of them together.
 - **`next/script` loads its script even after the visitor has turned it off.** `addScript` in `lib/google.ts` adds the script itself, so the switch can still stop it.

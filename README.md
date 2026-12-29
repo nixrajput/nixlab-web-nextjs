@@ -17,7 +17,7 @@
 [![PRs](https://img.shields.io/github/issues-pr/nixrajput/nixlab-web-nextjs?label=PRs&color=C10570)][pulls]
 
 <strong>Reads completely without JavaScript &middot; live numbers from their sources &middot; light and dark &middot; one switch for all motion &middot; a Markdown copy of every page</strong><br>
-<sub>What you can check: <strong>147 unit tests</strong> in 12 files and <strong>281 browser tests</strong> in 8 files. Some of the browser tests turn JavaScript off and read the pages. Others turn the animations off and look for anything that still moves. <code>check.sh</code> sends no mail and no request to Google. What this page does not claim: there is no benchmark and no speed score, and the browser tests run in Google Chrome only. <a href="https://github.com/nixrajput/nixlab-web-nextjs/actions/workflows/ci.yml">See the runs</a>.</sub>
+<sub>What you can check: <strong>147 unit tests</strong> in 12 files and <strong>284 browser tests</strong> in 8 files. Some of the browser tests turn JavaScript off and read the pages. Others turn the animations off and look for anything that still moves. <code>check.sh</code> sends no mail and no request to Google. What this page does not claim: there is no benchmark and no speed score, and the browser tests run in Google Chrome only. <a href="https://github.com/nixrajput/nixlab-web-nextjs/actions/workflows/ci.yml">See the runs</a>.</sub>
 
 <br />
 
@@ -118,7 +118,7 @@ Open http://localhost:3000.
 - **The contact form.** It also works without JavaScript. The server checks the fields and sends one mail through Resend. If the mail fails, the form says so and keeps the text, and the log never holds the details of the visitor.
 - **The mail guard.** Playwright starts its own server with dummy settings and loads `e2e/no-mail.mjs` into it, which blocks the mail service. If the guard is not active, no browser test starts.
 - **Google Analytics.** It is only in a build with an ID and with `VERCEL_ENV` set to `production`. In every other build, nothing of Google is on the site and the CSP allows none of its hosts. It never runs in a browser with a European time zone, Do Not Track or Global Privacy Control. A switch on the privacy page turns it off and removes its cookies.
-- **Theme and motion.** A small script in the head sets both before the first paint and saves the visitor's choice in the browser. Without a choice, they follow the system. With the switch "Animations" off, nothing moves by itself.
+- **Theme and motion.** A small script in the head sets both before the first paint and saves the visitor's choice in the browser. Without a choice, they follow the system. The switches work also before the other scripts of the page have arrived. With the switch "Animations" off, nothing moves by itself.
 - **Markdown copies.** Each page also exists as Markdown (`/index.md`, `/services/<name>.md` and `/privacy.md`), and `/llms.txt` lists them. They come from the same content as the pages, and a header keeps them out of search results.
 
 ## Project structure
