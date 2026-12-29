@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
-import { jumpTo, lens, running, started, test } from "./helpers";
+import { holdHydration, holdScripts, jumpTo, lens, running, started, test } from "./helpers";
 import { pageColors } from "../lib/look";
 
 const light = "rgb(250, 252, 250)";
@@ -43,6 +43,100 @@ test("the theme choice applies at once, is saved and wins over the system", asyn
   expect(await ground(page)).toBe(light);
   expect(await barColor(page)).toBe(pageColors.light);
 });
+
+test("a choice made before React runs takes effect and stays", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const release = await holdScripts(page);
+  await page.goto("/", { waitUntil: "commit" });
+  const dot = page.locator("#look").getByRole("radio", { name: "Dark" });
+  const toggle = page.locator("#look").getByRole("switch", { name: "Animations" });
+  const html = page.locator("html");
+  await page.getByRole("button", { name: "Theme and animations" }).click();
+  await jumpTo(page, "#products", 100);
+  const top = () =>
+    page.locator("#products").evaluate((section) => section.getBoundingClientRect().top);
+  const before = await top();
+  await dot.check();
+  await toggle.click();
+  expect(await ground(page)).toBe(dark);
+  await expect(html).toHaveAttribute("data-motion", "off");
+  // As after React has started, what the visitor looks at stays in its place.
+  expect(Math.abs((await top()) - before)).toBeLessThan(2);
+
+  release();
+  // The panel is still open from before. A second click on its button would close it.
+  await started(page);
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.reload();
+      await openLook(page);
+    }
+    await expect(dot).toBeChecked();
+    await expect(toggle).not.toBeChecked();
+    await expect(html).toHaveAttribute("data-theme", "dark");
+    await expect(html).toHaveAttribute("data-motion", "off");
+  }
+});
+
+test("before React runs, the controls show the choice, so another one can be made", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("theme")) localStorage.setItem("theme", "dark");
+  });
+  const release = await holdScripts(page);
+  await page.goto("/", { waitUntil: "commit" });
+  const choice = (name: string) => page.locator("#look").getByRole("radio", { name });
+  const toggle = page.locator("#look").getByRole("switch", { name: "Animations" });
+  await page.getByRole("button", { name: "Theme and animations" }).click();
+  await expect(choice("Dark")).toBeChecked();
+  await expect(toggle).not.toBeChecked();
+  await choice("System").check();
+  await toggle.click();
+  expect(await ground(page)).toBe(light);
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "on");
+
+  release();
+  // The panel is still open from before. A second click on its button would close it.
+  await started(page);
+  for (const reload of [false, true]) {
+    if (reload) {
+      await page.reload();
+      await openLook(page);
+    }
+    await expect(choice("System")).toBeChecked();
+    await expect(toggle).toBeChecked();
+    expect(await ground(page)).toBe(light);
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "on");
+  }
+});
+
+for (const [name, role, attribute, value] of [
+  ["Dark", "radio", "data-theme", "dark"],
+  ["Animations", "switch", "data-motion", "off"],
+] as const) {
+  test(`"${name}", used while React starts, takes effect and stays`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    const release = await holdHydration(page, "/");
+    const control = page.locator("#look").getByRole(role, { name });
+    const html = page.locator("html");
+    await page.getByRole("button", { name: "Theme and animations" }).click();
+    await control.click();
+    await expect(html).toHaveAttribute(attribute, value);
+
+    release();
+    await started(page);
+    for (const reload of [false, true]) {
+      if (reload) {
+        await page.reload();
+        await openLook(page);
+      }
+      await expect(control).toBeChecked({ checked: role === "radio" });
+      await expect(html).toHaveAttribute(attribute, value);
+    }
+  });
+}
 
 test("System follows the system live", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });

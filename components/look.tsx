@@ -20,17 +20,6 @@ const icons: Record<Theme, ReactNode> = {
   dark: <path d="M20.5 14.3A8.8 8.8 0 0 1 9.7 3.5a8.8 8.8 0 1 0 10.8 10.8Z" />,
 };
 
-/** Switching the animations changes the height of the disc section, so the part in view has to be held in place. */
-function setMotion(on: boolean) {
-  const middle = [...document.querySelectorAll("main > section")].find(
-    (section) => section.getBoundingClientRect().bottom > innerHeight / 2,
-  );
-  const before = middle?.getBoundingClientRect().top ?? 0;
-  choose("motion", on ? "on" : "off");
-  const after = middle?.getBoundingClientRect().top ?? 0;
-  scrollBy({ top: after - before, behavior: "instant" });
-}
-
 export function Look() {
   const group = useId();
   const theme = useSyncExternalStore(
@@ -48,6 +37,8 @@ export function Look() {
             <input
               type="radio"
               name={group}
+              value={name}
+              data-choice="theme"
               checked={theme === name}
               onChange={() => choose("theme", name)}
             />
@@ -65,8 +56,9 @@ export function Look() {
         <input
           type="checkbox"
           role="switch"
+          data-choice="motion"
           checked={!calm}
-          onChange={(event) => setMotion(event.target.checked)}
+          onChange={(event) => choose("motion", event.target.checked ? "on" : "off")}
         />
         <i />
       </label>

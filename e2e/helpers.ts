@@ -42,6 +42,83 @@ export const jumpTo = (page: Page, selector: string, offset = 0) =>
 export const started = (page: Page) =>
   expect(page.locator(".nav .pill")).toHaveAttribute("style", /clip-path/);
 
+/** Holds one script of the page back until the returned function runs. */
+const holdScript = async (page: Page, script: string) => {
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(script, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+};
+
+/** Holds the scripts of the page back until the returned function runs. Until then, only the script in the head runs. */
+export const holdScripts = (page: Page) => holdScript(page, "**/*.js");
+
+export const listening = () =>
+  Object.keys(document).some((key) => key.startsWith("_reactListening"));
+
+/**
+ * Finds the script without which React listens but does not run. Each build names the scripts anew, so this tries one
+ * after another. A try that lets React run asks Google, so it happens in a context of its own that stays here.
+ */
+const findScript = async (page: Page, path: string) => {
+  const { baseURL } = test.info().project.use;
+  const context = await page.context().browser()!.newContext({ baseURL });
+  try {
+    await context.route(
+      (url) => url.hostname !== "localhost",
+      (route) => route.abort(),
+    );
+    const html = await (await context.request.get(path)).text();
+    const scripts = [...html.matchAll(/<script src="([^"]+)"[^>]*>/g)]
+      .filter(([tag]) => !/nomodule/i.test(tag))
+      .map(([, src]) => new URL(src, new URL(path, baseURL)).href);
+    // The chunks of our components come last, so from the end is faster.
+    for (const script of scripts.reverse()) {
+      const attempt = await context.newPage();
+      await holdScript(attempt, script);
+      const others = scripts
+        .filter((other) => other !== script)
+        .map((other) =>
+          attempt.waitForEvent("requestfinished", (request) => request.url() === other),
+        );
+      await attempt.goto(path, { waitUntil: "commit" });
+      await Promise.all(others);
+      let listens = await attempt.waitForFunction(listening, undefined, { timeout: 3000 }).then(
+        () => true,
+        () => false,
+      );
+      if (listens) {
+        // React may listen and still run a moment later. Only a page that stays like this tests something.
+        await attempt.waitForTimeout(1000);
+        const style = await attempt.locator(".nav .pill").getAttribute("style");
+        listens = !style?.includes("clip-path");
+      }
+      await attempt.close();
+      if (listens) return script;
+    }
+    throw new Error("No single script leaves React listening but not running.");
+  } finally {
+    await context.close();
+  }
+};
+
+/** What `findScript` found for each path, so that each worker searches only once. */
+const found = new Map<string, string>();
+
+/** Opens the page so that React listens but does not run yet, until the returned function runs. */
+export const holdHydration = async (page: Page, path: string) => {
+  const script = found.get(path) ?? (await findScript(page, path));
+  found.set(path, script);
+  const release = await holdScript(page, script);
+  await page.goto(path, { waitUntil: "commit" });
+  await page.waitForFunction(listening);
+  await expect(page.locator(".nav .pill")).not.toHaveAttribute("style", /clip-path/);
+  return release;
+};
+
 /** Waits until nothing has scrolled for 350 ms. The site allows a gap of 300 ms in a scroll, see `REST` in lib/spy.ts. */
 export const atRest = (page: Page) =>
   page.evaluate(

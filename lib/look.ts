@@ -9,6 +9,7 @@ export const pageColors = { light: "#fafcfa", dark: "#0d0f0e" };
  * Runs in the head before the first paint, as text (see `lookScript`), so it must not use anything from outside.
  * It keeps `data-theme` and `data-motion` on <html>. Without a choice, the motion follows the system.
  * `data-google` is the switch on /privacy. It has no look, but it needs the same care with the storage.
+ * It hears and shows every input with `data-choice`, because a visitor can use one before React runs.
  * Another tab, or a page from the back/forward cache, takes over the stored choice.
  */
 function keepLook(colors: Record<string, string>) {
@@ -43,6 +44,8 @@ function keepLook(colors: Record<string, string>) {
     } else {
       bar.remove();
     }
+    for (const input of document.querySelectorAll<HTMLInputElement>("[data-choice]:enabled"))
+      input.checked = input.value === root.dataset[input.dataset.choice!];
     dispatchEvent(new Event("look"));
   };
   const readAndShow = () => {
@@ -55,14 +58,36 @@ function keepLook(colors: Record<string, string>) {
   addEventListener("pageshow", (event) => {
     if (event.persisted) readAndShow();
   });
-  addEventListener("choose", (event) => {
-    const [key, value] = (event as CustomEvent<Choice>).detail;
+  const set = (key: string, value: string) => {
+    // Switching the animations changes the height of the disc section, so the part in view is held in place.
+    const middle = [...document.querySelectorAll("main > section")].find(
+      (section) => section.getBoundingClientRect().bottom > innerHeight / 2,
+    );
+    const top = () => middle?.getBoundingClientRect().top ?? 0;
+    const before = top();
     chosen[key] = value;
     try {
       localStorage.setItem(key, value);
     } catch {}
     show();
-  });
+    const moved = top() - before;
+    if (moved) scrollBy({ top: moved, behavior: "instant" });
+  };
+  addEventListener("choose", (event) =>
+    set(...((event as CustomEvent<Choice>).detail as [string, string])),
+  );
+  // Not from `change`: a bare click while React hydrates makes it put the input back before that event.
+  // In the capture phase, so before React. A click on a label comes again on the input, and only that one counts.
+  addEventListener(
+    "click",
+    (event) => {
+      const { dataset, checked, value } = event.target as HTMLInputElement;
+      // A checkbox has the value "on".
+      if (dataset.choice) set(dataset.choice, checked ? value : "off");
+    },
+    true,
+  );
+  addEventListener("DOMContentLoaded", show);
 }
 
 export const lookScript = `(${keepLook.toString()})(${JSON.stringify(pageColors)})`;
