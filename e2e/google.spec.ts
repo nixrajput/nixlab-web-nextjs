@@ -1,6 +1,6 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { googleId } from "../lib/config";
-import { holdHydration, holdScripts, started, test as base } from "./helpers";
+import { holdHydration, holdScripts, listening, started, test as base } from "./helpers";
 
 // check.sh runs this file against two builds: the usual one, and one of the live site with an id.
 const id = googleId();
@@ -226,6 +226,40 @@ test.describe("on the live site", () => {
       expect(asked).toEqual([]);
     });
   }
+
+  test("switched off by a bare click while React hydrates, it stays off", async ({
+    page,
+    asked,
+  }) => {
+    // React takes its turns through a MessageChannel. Holding them back keeps it from hydrating.
+    await page.addInitScript(() => {
+      let release = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      window.MessageChannel = class extends MessageChannel {
+        constructor() {
+          super();
+          const post = this.port2.postMessage.bind(this.port2);
+          this.port2.postMessage = (message: unknown) => void held.then(() => post(message));
+        }
+      };
+      Object.assign(window, { release });
+    });
+    await page.goto("/privacy");
+    await page.waitForFunction(listening);
+    await expect(page.locator(".nav .pill")).not.toHaveAttribute("style", /clip-path/);
+    // A screen reader can click without a pointer or a key event, and `locator.click()` sends a pointer.
+    await toggle(page).evaluate((input: HTMLInputElement) => input.click());
+    await page.evaluate(() => (window as unknown as { release: () => void }).release());
+    await started(page);
+    await expect(toggle(page)).not.toBeChecked();
+    await settle(page);
+    expect(asked).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem("google"))).toBe("off");
+    // The Space key works as a click does.
+    await toggle(page).press("Space");
+    await expect(toggle(page)).toBeChecked();
+    await expect(page.locator("html")).toHaveAttribute("data-google", "on");
+  });
 
   /** Holds the load event back until the returned function runs. */
   const holdLoad = async (page: Page) => {

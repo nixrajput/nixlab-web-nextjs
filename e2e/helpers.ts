@@ -56,7 +56,8 @@ const holdScript = async (page: Page, script: string) => {
 /** Holds the scripts of the page back until the returned function runs. Until then, only the script in the head runs. */
 export const holdScripts = (page: Page) => holdScript(page, "**/*.js");
 
-const listening = () => Object.keys(document).some((key) => key.startsWith("_reactListening"));
+export const listening = () =>
+  Object.keys(document).some((key) => key.startsWith("_reactListening"));
 
 /**
  * Finds the script without which React listens but does not run. Each build names the scripts anew, so this tries one
@@ -85,10 +86,16 @@ const findScript = async (page: Page, path: string) => {
         );
       await attempt.goto(path, { waitUntil: "commit" });
       await Promise.all(others);
-      const listens = await attempt.waitForFunction(listening, undefined, { timeout: 3000 }).then(
+      let listens = await attempt.waitForFunction(listening, undefined, { timeout: 3000 }).then(
         () => true,
         () => false,
       );
+      if (listens) {
+        // React may listen and still run a moment later. Only a page that stays like this tests something.
+        await attempt.waitForTimeout(1000);
+        const style = await attempt.locator(".nav .pill").getAttribute("style");
+        listens = !style?.includes("clip-path");
+      }
       await attempt.close();
       if (listens) return script;
     }

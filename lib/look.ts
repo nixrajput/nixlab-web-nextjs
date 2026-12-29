@@ -76,10 +76,10 @@ function keepLook(colors: Record<string, string>) {
   addEventListener("choose", (event) =>
     set(...((event as CustomEvent<Choice>).detail as [string, string])),
   );
-  // Before React runs, only this hears an input. Afterwards it hears what React has just chosen.
-  // In the capture phase, because React stops a `change` that arrives while it starts.
+  // Not from `change`: a bare click while React hydrates makes it put the input back before that event.
+  // In the capture phase, so before React. A click on a label comes again on the input, and only that one counts.
   addEventListener(
-    "change",
+    "click",
     (event) => {
       const { dataset, checked, value } = event.target as HTMLInputElement;
       // A checkbox has the value "on".
