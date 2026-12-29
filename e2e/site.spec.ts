@@ -316,6 +316,7 @@ test.describe("contact form", () => {
 // Not `test`: the lost request is an error in the console, as it should be.
 base("contact form keeps the text when the connection is lost", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   await page.route("/", (route) =>
     route.request().method() === "POST" ? route.abort() : route.fallback(),
   );
