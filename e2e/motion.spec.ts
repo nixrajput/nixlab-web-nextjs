@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { lens, running, jumpTo, stage, test } from "./helpers";
+import { lens, running, jumpTo, stage, started, test } from "./helpers";
 import { stage as stageText } from "../lib/content";
 
 const caption = (page: Page) => page.locator(".cap .on");
@@ -348,6 +348,7 @@ test.describe("on a phone", () => {
 
   test("a touch neither moves the lens nor stops the story", async ({ page }) => {
     await page.goto("/");
+    await started(page);
     await stage(page).evaluate((stage) => {
       stage.scrollIntoView({ block: "end", behavior: "instant" });
     });
@@ -617,6 +618,7 @@ test.describe("numbers", () => {
       await page.goto(path);
       test.skip(!(await page.locator(".facts").count()), "No source answered during the build");
       if (link) {
+        await started(page);
         await page.waitForTimeout(500);
         await page.locator(".nav a", { hasText: link }).click();
       }

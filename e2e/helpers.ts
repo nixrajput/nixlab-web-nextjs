@@ -35,9 +35,12 @@ export const jumpTo = (page: Page, selector: string, offset = 0) =>
       scrollTo({ top, behavior: "instant" });
     }, offset);
 
-/** Waits until React runs the page. The load event can come before that. Only for the home page. */
+/**
+ * Waits until React runs the page, so its listeners are there. The load event can come before that.
+ * The sign is the style that an effect in components/nav.tsx gives the pill of the bar.
+ */
 export const started = (page: Page) =>
-  expect(page.locator(".pour")).toHaveAttribute("style", /--r/);
+  expect(page.locator(".nav .pill")).toHaveAttribute("style", /clip-path/);
 
 /** Waits until nothing has scrolled for 350 ms. The site allows a gap of 300 ms in a scroll, see `REST` in lib/spy.ts. */
 export const atRest = (page: Page) =>

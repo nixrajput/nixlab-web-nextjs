@@ -1,6 +1,6 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import { googleId } from "../lib/config";
-import { test as base } from "./helpers";
+import { started, test as base } from "./helpers";
 
 // check.sh runs this file against two builds: the usual one, and one of the live site with an id.
 const id = googleId();
@@ -192,6 +192,7 @@ test.describe("on the live site", () => {
       })),
     );
     await page.goto(`${live}/privacy`);
+    await started(page);
     await expect(toggle(page)).toBeChecked();
     expect(await names(context)).toEqual(expect.arrayContaining(["_ga", "_ga_OLD"]));
     await toggle(page).click();

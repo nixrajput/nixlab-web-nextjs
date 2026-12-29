@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { atRest, jumpTo, test } from "./helpers";
+import { atRest, jumpTo, started, test } from "./helpers";
 import { sections } from "../lib/content";
 
 const names = Object.values(sections);
@@ -172,6 +172,7 @@ for (const [width, height] of [
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height });
       await page.goto("/");
+      await started(page);
       const [lowest] = await contrasts(page, 130);
       test.info().annotations.push({
         type: "lowest contrast",
@@ -220,6 +221,7 @@ for (const [width, height] of [
     test.slow();
     await page.setViewportSize({ width, height });
     await page.goto("/");
+    await started(page);
     await page.waitForTimeout(500);
     for (const name of ["About", "Services", "Contact", "Pricing", "Work"]) {
       await page.evaluate(() => {
@@ -255,6 +257,7 @@ for (const name of names) {
     test.slow();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await started(page);
     await page.waitForTimeout(500);
     const link = page.locator(".nav a", { hasText: name });
     const box = (await link.boundingBox())!;
@@ -285,6 +288,7 @@ for (const name of names) {
 
 test("a second click on the way wins at once", async ({ page }) => {
   await page.goto("/");
+  await started(page);
   await page.waitForTimeout(400);
   await page.locator(".nav a", { hasText: "About" }).click();
   await page.waitForTimeout(250);
@@ -302,6 +306,7 @@ test("the visitor's own scroll takes over from a click", async ({ page }) => {
     addEventListener("scrollend", (event) => event.stopImmediatePropagation(), { capture: true }),
   );
   await page.goto("/");
+  await started(page);
   await page.waitForTimeout(400);
   const about = page.locator(".nav a", { hasText: "About" });
   await about.click();
@@ -322,6 +327,7 @@ test("a mark does not stick when the end of the scroll is never reported", async
     addEventListener("scrollend", (event) => event.stopImmediatePropagation(), { capture: true }),
   );
   await page.goto("/");
+  await started(page);
   await page.waitForTimeout(400);
   await page.locator(".nav a", { hasText: "About" }).click();
   await page.waitForTimeout(200);
@@ -334,6 +340,7 @@ test("a mark does not stick when the end of the scroll is never reported", async
 
 test("the pill is free again after the back/forward cache", async ({ page }) => {
   await page.goto("/privacy");
+  await started(page);
   // A link away from this page: the pill waits on it, and the page goes into the cache like this.
   await page.evaluate(() => {
     const link = document.querySelectorAll<HTMLElement>(".nav a")[3];
