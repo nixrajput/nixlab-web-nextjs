@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { lens, running, jumpTo, stage, started, test } from "./helpers";
+import { holdScripts, lens, running, jumpTo, stage, started, test } from "./helpers";
 import { stage as stageText } from "../lib/content";
 
 const caption = (page: Page) => page.locator(".cap .on");
@@ -577,6 +577,41 @@ test.describe("numbers", () => {
     const finals = await page.locator("[data-count] > :first-child").allTextContents();
     expect(finals.length).toBeGreaterThan(0);
     for (const number of finals) expect(html).toContain(`<span>${number}</span>`);
+  });
+
+  test("do not measure the page when they start", async ({ page }) => {
+    await page.addInitScript(() => {
+      const own = Element.prototype.getBoundingClientRect;
+      (window as unknown as { measured: number }).measured = 0;
+      Element.prototype.getBoundingClientRect = function () {
+        if (this.matches("[data-count]")) (window as unknown as { measured: number }).measured++;
+        return own.call(this);
+      };
+    });
+    await page.goto("/");
+    await expect(page.locator("[data-count=waits]").first()).toBeAttached();
+    expect(await page.evaluate(() => (window as unknown as { measured: number }).measured)).toBe(0);
+  });
+
+  test("on the screen before the script runs do not count", async ({ page }) => {
+    const release = await holdScripts(page);
+    await page.goto("/", { waitUntil: "commit" });
+    // The end of the page is here, so the numbers are too.
+    await page.locator("footer").waitFor({ state: "attached" });
+    const number = page.locator("dl [data-count]").first();
+    test.skip(!(await number.count()), "No source answered during the build");
+    await jumpTo(page, "dl", 300);
+    await number.evaluate((number: HTMLElement) => {
+      const states = ((window as unknown as { states: string[] }).states = [] as string[]);
+      new MutationObserver(() => states.push(number.dataset.count!)).observe(number, {
+        attributeFilter: ["data-count"],
+      });
+    });
+    release();
+    await expect(number).toHaveAttribute("data-count", "done");
+    expect(await page.evaluate(() => (window as unknown as { states: string[] }).states)).toEqual([
+      "done",
+    ]);
   });
 
   test("count after two reports in one call", async ({ page }) => {
