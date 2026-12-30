@@ -494,20 +494,36 @@ test("the page of the server stays small", async ({ request }) => {
 
 test("a stand-in for Archivo waits for phones without Arial", async ({ page }) => {
   await page.goto("/");
-  const { families, weights } = await page.evaluate(() => {
-    const plain = (family: string) => family.trim().replaceAll('"', "");
-    const text = getComputedStyle(document.documentElement).getPropertyValue("--text");
-    return {
-      families: text.split(",").map(plain),
-      weights: [...document.fonts]
-        .filter(({ family }) => plain(family) === "Archivo Wait")
-        .map(({ weight }) => weight),
-    };
-  });
+  const families = await page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--text")
+      .split(",")
+      .map((family) => family.trim().replaceAll('"', "")),
+  );
   // The one of Next.js comes first, so a machine with Arial keeps it.
   expect(families.slice(0, 3)).toEqual(["archivo", "archivo Fallback", "Archivo Wait"]);
-  // One face for each face of Roboto, so no weight is synthesised.
-  expect(weights).toEqual(["100 400", "401 500", "501 550", "551 700", "701 900"]);
+  // A frame with these faces only, where nothing on the page has asked for one yet.
+  const faces = await page.evaluate(async () => {
+    const rules = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule) => rule.cssText.startsWith("@font-face"));
+    const frame = document.body.appendChild(document.createElement("iframe")).contentDocument!;
+    frame.head.appendChild(frame.createElement("style")).textContent = rules
+      .filter((rule) => rule.cssText.includes("Archivo Wait"))
+      .map((rule) => rule.cssText)
+      .join("");
+    const label = frame.body.appendChild(frame.createElement("span"));
+    label.style.font = '700 16px "Archivo Wait"';
+    label.textContent = "a";
+    label.getBoundingClientRect();
+    await frame.fonts.ready;
+    return [...frame.fonts].map(({ weight, status }) => [weight, status]);
+  });
+  // A label above 400 asks only the face that never loads, so system-ui shows it.
+  expect(faces).toEqual([
+    ["100 400", "unloaded"],
+    ["401 900", "error"],
+  ]);
 });
 
 test("the project buttons are off at the ends and keep the focus", async ({ page }) => {
