@@ -492,6 +492,21 @@ test("the page of the server stays small", async ({ request }) => {
   expect(html.length).toBeLessThan(220_000);
 });
 
+test("a stand-in for Archivo waits for phones without Arial", async ({ page }) => {
+  await page.goto("/");
+  const { families, known } = await page.evaluate(() => {
+    const plain = (family: string) => family.trim().replaceAll('"', "");
+    const text = getComputedStyle(document.documentElement).getPropertyValue("--text");
+    return {
+      families: text.split(",").map(plain),
+      known: [...document.fonts].map(({ family }) => plain(family)),
+    };
+  });
+  // The one of Next.js comes first, so a machine with Arial keeps it.
+  expect(families.slice(0, 3)).toEqual(["archivo", "archivo Fallback", "Archivo Wait"]);
+  expect(known).toContain("Archivo Wait");
+});
+
 test("the project buttons are off at the ends and keep the focus", async ({ page }) => {
   await page.goto("/");
   await started(page);

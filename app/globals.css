@@ -50,6 +50,16 @@
   line-gap-override: 0%;
 }
 
+/* Next.js makes a stand-in for Archivo from Arial. Android has Roboto instead. Measured at weight 400. */
+@font-face {
+  font-family: "Archivo Wait";
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 98.92%;
+  ascent-override: 88.76%;
+  descent-override: 21.23%;
+  line-gap-override: 0%;
+}
+
 /* n = neutral, a = fuchsine. 1 is the page background, 12 is the strongest text. */
 :root {
   color-scheme: light dark;
@@ -115,7 +125,7 @@
   --out: cubic-bezier(0.2, 0.75, 0.2, 1);
   --io: cubic-bezier(0.65, 0, 0.3, 1);
   --disp: var(--font-anybody), "Anybody Wait", system-ui, sans-serif;
-  --text: var(--font-archivo), system-ui, sans-serif;
+  --text: var(--font-archivo), "Archivo Wait", system-ui, sans-serif;
 }
 
 /* Only the hero of the home page is wider than the sections. Elsewhere the bar ends where they end. */
