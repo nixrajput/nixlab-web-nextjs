@@ -50,13 +50,53 @@
   line-gap-override: 0%;
 }
 
-/* Next.js makes a stand-in for Archivo from Arial. Android has Roboto instead. Measured at weight 400. */
+/*
+ * Next.js makes a stand-in for Archivo from Arial. Android has Roboto instead. One face for each face of Roboto.
+ * Bold has two, for Archivo grows with its weight. Where a phone does not find a face, system-ui shows its weights.
+ */
 @font-face {
   font-family: "Archivo Wait";
+  font-weight: 100 400;
   src: local("Roboto"), local("Roboto-Regular");
   size-adjust: 98.92%;
   ascent-override: 88.76%;
   descent-override: 21.23%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Wait";
+  font-weight: 401 500;
+  src: local("Roboto Medium"), local("Roboto-Medium");
+  size-adjust: 99.51%;
+  ascent-override: 88.24%;
+  descent-override: 21.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Wait";
+  font-weight: 501 550;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 99.86%;
+  ascent-override: 87.93%;
+  descent-override: 21.03%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Wait";
+  font-weight: 551 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 102.62%;
+  ascent-override: 85.56%;
+  descent-override: 20.46%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Archivo Wait";
+  font-weight: 701 900;
+  src: local("Roboto Black"), local("Roboto-Black");
+  size-adjust: 106.13%;
+  ascent-override: 82.73%;
+  descent-override: 19.79%;
   line-gap-override: 0%;
 }
 

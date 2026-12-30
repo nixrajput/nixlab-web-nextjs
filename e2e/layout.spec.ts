@@ -494,17 +494,20 @@ test("the page of the server stays small", async ({ request }) => {
 
 test("a stand-in for Archivo waits for phones without Arial", async ({ page }) => {
   await page.goto("/");
-  const { families, known } = await page.evaluate(() => {
+  const { families, weights } = await page.evaluate(() => {
     const plain = (family: string) => family.trim().replaceAll('"', "");
     const text = getComputedStyle(document.documentElement).getPropertyValue("--text");
     return {
       families: text.split(",").map(plain),
-      known: [...document.fonts].map(({ family }) => plain(family)),
+      weights: [...document.fonts]
+        .filter(({ family }) => plain(family) === "Archivo Wait")
+        .map(({ weight }) => weight),
     };
   });
   // The one of Next.js comes first, so a machine with Arial keeps it.
   expect(families.slice(0, 3)).toEqual(["archivo", "archivo Fallback", "Archivo Wait"]);
-  expect(known).toContain("Archivo Wait");
+  // One face for each face of Roboto, so no weight is synthesised.
+  expect(weights).toEqual(["100 400", "401 500", "501 550", "551 700", "701 900"]);
 });
 
 test("the project buttons are off at the ends and keep the focus", async ({ page }) => {
