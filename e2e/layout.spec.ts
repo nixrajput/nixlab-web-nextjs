@@ -492,6 +492,40 @@ test("the page of the server stays small", async ({ request }) => {
   expect(html.length).toBeLessThan(220_000);
 });
 
+test("a stand-in for Archivo waits for phones without Arial", async ({ page }) => {
+  await page.goto("/");
+  const families = await page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--text")
+      .split(",")
+      .map((family) => family.trim().replaceAll('"', "")),
+  );
+  // The one of Next.js comes first, so a machine with Arial keeps it.
+  expect(families.slice(0, 3)).toEqual(["archivo", "archivo Fallback", "Archivo Wait"]);
+  // A frame with these faces only, where nothing on the page has asked for one yet.
+  const faces = await page.evaluate(async () => {
+    const rules = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule) => rule.cssText.startsWith("@font-face"));
+    const frame = document.body.appendChild(document.createElement("iframe")).contentDocument!;
+    frame.head.appendChild(frame.createElement("style")).textContent = rules
+      .filter((rule) => rule.cssText.includes("Archivo Wait"))
+      .map((rule) => rule.cssText)
+      .join("");
+    const label = frame.body.appendChild(frame.createElement("span"));
+    label.style.font = '700 16px "Archivo Wait"';
+    label.textContent = "a";
+    label.getBoundingClientRect();
+    await frame.fonts.ready;
+    return [...frame.fonts].map(({ weight, status }) => [weight, status]);
+  });
+  // A label above 400 asks only the face that never loads, so system-ui shows it.
+  expect(faces).toEqual([
+    ["100 400", "unloaded"],
+    ["401 900", "error"],
+  ]);
+});
+
 test("the project buttons are off at the ends and keep the focus", async ({ page }) => {
   await page.goto("/");
   await started(page);
