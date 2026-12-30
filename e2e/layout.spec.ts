@@ -301,6 +301,7 @@ for (const [width, height] of [
 }
 
 test("the story waits until most of the stage is visible", async ({ page }) => {
+  await page.clock.install({ time: 0 });
   await open(page, 360, 640);
   const steps = await stage(page).evaluate(async (stage) => {
     let count = 0;
@@ -311,9 +312,16 @@ test("the story waits until most of the stage is visible", async ({ page }) => {
     return count;
   });
   expect(steps).toBe(0);
+  // The first scene is longer than the time an assertion has, so from here on only the test moves the clock.
+  await page.clock.pauseAt(60_000);
   await page.locator(".cap").evaluate((line) => {
     line.scrollIntoView({ block: "end", behavior: "instant" });
   });
+  // Observers report in the order of their creation, so after this one the stage knows that it is on the screen.
+  await page
+    .locator(".view")
+    .evaluate((view) => new Promise((done) => new IntersectionObserver(done).observe(view)));
+  await page.clock.runFor(5000);
   await expect(page.locator(".cap .on")).toHaveText(stageText.captions[0]);
 });
 
