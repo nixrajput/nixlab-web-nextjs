@@ -589,6 +589,7 @@ test.describe("numbers", () => {
       };
     });
     await page.goto("/");
+    test.skip(!(await page.locator("[data-count]").count()), "No source answered during the build");
     await expect(page.locator("[data-count=waits]").first()).toBeAttached();
     expect(await page.evaluate(() => (window as unknown as { measured: number }).measured)).toBe(0);
   });
@@ -612,6 +613,35 @@ test.describe("numbers", () => {
     expect(await page.evaluate(() => (window as unknown as { states: string[] }).states)).toEqual([
       "done",
     ]);
+  });
+
+  test("stay done when a report arrives after the observer stopped", async ({ page }) => {
+    // WebKit and Firefox can call an observer after disconnect(). Chrome does not, so the test holds the call.
+    await page.addInitScript(() => {
+      const held: (() => void)[] = [];
+      (window as unknown as { held: (() => void)[] }).held = held;
+      window.IntersectionObserver = class extends IntersectionObserver {
+        constructor(call: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          super((entries, observer) => {
+            if (entries[0].target.matches("[data-count]")) held.push(() => call(entries, observer));
+            else call(entries, observer);
+          }, options);
+        }
+      };
+    });
+    await page.goto("/");
+    const count = await page.locator("[data-count]").count();
+    test.skip(!count, "No source answered during the build");
+    const reports = () =>
+      page.evaluate(() => (window as unknown as { held: (() => void)[] }).held.length);
+    await expect.poll(reports).toBe(count);
+    // Without animations each number finishes and stops its observer.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator("[data-count=done]")).toHaveCount(count);
+    await page.evaluate(() => {
+      for (const call of (window as unknown as { held: (() => void)[] }).held) call();
+    });
+    await expect(page.locator("[data-count=done]")).toHaveCount(count);
   });
 
   test("count after two reports in one call", async ({ page }) => {

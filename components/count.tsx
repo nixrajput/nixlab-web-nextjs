@@ -54,6 +54,8 @@ export function Count({ value, pair }: Props) {
     };
     let atStart = true;
     const observer = new IntersectionObserver((entries) => {
+      // WebKit and Firefox can still call this after disconnect().
+      if (number.dataset.count === "done") return;
       // The first report has the start position. Read the window from it too: on a phone, innerHeight forces a layout.
       if (atStart) {
         atStart = false;
