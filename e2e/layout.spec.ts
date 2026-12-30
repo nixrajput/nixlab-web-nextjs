@@ -301,6 +301,7 @@ for (const [width, height] of [
 }
 
 test("the story waits until most of the stage is visible", async ({ page }) => {
+  await page.clock.install({ time: 0 });
   await open(page, 360, 640);
   const steps = await stage(page).evaluate(async (stage) => {
     let count = 0;
@@ -311,9 +312,16 @@ test("the story waits until most of the stage is visible", async ({ page }) => {
     return count;
   });
   expect(steps).toBe(0);
+  // The first scene is longer than the time an assertion has, so from here on only the test moves the clock.
+  await page.clock.pauseAt(60_000);
   await page.locator(".cap").evaluate((line) => {
     line.scrollIntoView({ block: "end", behavior: "instant" });
   });
+  // Observers report in the order of their creation, so after this one the stage knows that it is on the screen.
+  await page
+    .locator(".view")
+    .evaluate((view) => new Promise((done) => new IntersectionObserver(done).observe(view)));
+  await page.clock.runFor(5000);
   await expect(page.locator(".cap .on")).toHaveText(stageText.captions[0]);
 });
 
@@ -490,6 +498,40 @@ test("a card comes into view when a link in it gets the focus", async ({ page })
 test("the page of the server stays small", async ({ request }) => {
   const html = await (await request.get("/")).text();
   expect(html.length).toBeLessThan(220_000);
+});
+
+test("a stand-in for Archivo waits for phones without Arial", async ({ page }) => {
+  await page.goto("/");
+  const families = await page.evaluate(() =>
+    getComputedStyle(document.documentElement)
+      .getPropertyValue("--text")
+      .split(",")
+      .map((family) => family.trim().replaceAll('"', "")),
+  );
+  // The one of Next.js comes first, so a machine with Arial keeps it.
+  expect(families.slice(0, 3)).toEqual(["archivo", "archivo Fallback", "Archivo Wait"]);
+  // A frame with these faces only, where nothing on the page has asked for one yet.
+  const faces = await page.evaluate(async () => {
+    const rules = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule) => rule.cssText.startsWith("@font-face"));
+    const frame = document.body.appendChild(document.createElement("iframe")).contentDocument!;
+    frame.head.appendChild(frame.createElement("style")).textContent = rules
+      .filter((rule) => rule.cssText.includes("Archivo Wait"))
+      .map((rule) => rule.cssText)
+      .join("");
+    const label = frame.body.appendChild(frame.createElement("span"));
+    label.style.font = '700 16px "Archivo Wait"';
+    label.textContent = "a";
+    label.getBoundingClientRect();
+    await frame.fonts.ready;
+    return [...frame.fonts].map(({ weight, status }) => [weight, status]);
+  });
+  // A label above 400 asks only the face that never loads, so system-ui shows it.
+  expect(faces).toEqual([
+    ["100 400", "unloaded"],
+    ["401 900", "error"],
+  ]);
 });
 
 test("the project buttons are off at the ends and keep the focus", async ({ page }) => {

@@ -52,8 +52,19 @@ export function Count({ value, pair }: Props) {
       paint(0);
       frame = requestAnimationFrame(tick);
     };
-    // On a busy page, the browser reports several changes in one call. The last one counts.
+    let atStart = true;
     const observer = new IntersectionObserver((entries) => {
+      // WebKit and Firefox can still call this after disconnect().
+      if (number.dataset.count === "done") return;
+      // The first report has the start position. Read the window from it too: on a phone, innerHeight forces a layout.
+      if (atStart) {
+        atStart = false;
+        // rootBounds is null only in a frame of another site, and the CSP allows no frame.
+        const { boundingClientRect: box, rootBounds } = entries[0];
+        if (box.bottom > 0 && box.top < rootBounds!.height) return finish();
+        number.dataset.count = "waits";
+      }
+      // On a busy page, the browser reports several changes in one call. The last one counts.
       if (!entries.at(-1)!.isIntersecting) return;
       observer.disconnect();
       run();
@@ -61,13 +72,8 @@ export function Count({ value, pair }: Props) {
     const look = () => {
       if (isCalm()) finish();
     };
-    const { top, bottom } = number.getBoundingClientRect();
-    if (bottom > 0 && top < innerHeight) finish();
-    if (number.dataset.count !== "done") {
-      number.dataset.count = "waits";
-      observer.observe(number);
-      look();
-    }
+    if (isCalm()) finish();
+    else observer.observe(number);
     const forget = onLook(look);
     return () => {
       forget();

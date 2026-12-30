@@ -25,7 +25,7 @@ export function Pour({ text }: { text: string }) {
     const request = () => {
       frame ||= requestAnimationFrame(grow);
     };
-    grow();
+    request();
     addEventListener("scroll", request, { passive: true });
     addEventListener("resize", request);
     return () => {
